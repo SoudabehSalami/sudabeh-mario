@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     total_irr            INTEGER NOT NULL DEFAULT 0,
     voucher_id           INTEGER REFERENCES vouchers(id),
     source               TEXT NOT NULL DEFAULT 'manual',
+    import_key           TEXT,
     created_at           TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (kind, number)
 );
@@ -294,4 +295,20 @@ CREATE TABLE IF NOT EXISTS bank_rules (
     keyword    TEXT NOT NULL,
     account_id INTEGER NOT NULL REFERENCES accounts(id),
     tafsili_id INTEGER REFERENCES tafsili(id)
+);
+
+-- ------------------------------------------------- live Google Sheets links
+CREATE TABLE IF NOT EXISTS sheet_links (
+    id            INTEGER PRIMARY KEY,
+    name          TEXT NOT NULL,
+    kind          TEXT NOT NULL CHECK (kind IN ('bank','sales','purchases','items','tafsili','accounts','rates')),
+    url           TEXT NOT NULL,
+    auth          TEXT NOT NULL DEFAULT 'link' CHECK (auth IN ('link','service')),
+    tab_name      TEXT NOT NULL DEFAULT '',
+    options       TEXT NOT NULL DEFAULT '{}',          -- JSON: bank account, currency, post, ...
+    interval_min  INTEGER NOT NULL DEFAULT 0,          -- 0 = manual only
+    is_active     INTEGER NOT NULL DEFAULT 1,
+    last_sync     TEXT,
+    last_status   TEXT NOT NULL DEFAULT '',           -- '', 'ok', 'error'
+    last_message  TEXT NOT NULL DEFAULT ''
 );

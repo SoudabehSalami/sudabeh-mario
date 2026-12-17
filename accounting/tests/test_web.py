@@ -132,3 +132,20 @@ def test_edit_forms_show_plain_numbers(client):
     html = ok(c.get(f"/invoice/{iid}/edit"))
     assert 'value="10"' in html and 'value="100"' in html and "E+" not in html
     assert "E+" not in ok(c.get(f"/invoice/{iid}"))
+
+
+def test_sheets_page(client, monkeypatch):
+    from hesab.services import gsheets
+    c = client
+    monkeypatch.setattr(gsheets.requests, "get", lambda url, params=None, timeout=None: type(
+        "R", (), {"status_code": 200, "headers": {"Content-Type": "text/csv"},
+                  "content": "کد,نام,قیمت فروش\n1,کالا,1000\n".encode()})())
+    ok(c.get("/sheets"))
+    r = post(c, "/sheets", {"name": "قیمت‌ها", "kind": "items", "auth": "link", "interval_min": "15", "is_active": "1",
+                            "url": "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit"})
+    assert r.status_code == 302
+    html = ok(c.get(r.headers["Location"]))
+    assert "قیمت فروش" in html and "1 ردیف داده" in html
+    r = post(c, "/sheets", {"action": "sync", "id": "1"})
+    html = ok(c.get("/sheets"))
+    assert "1 ردیف ثبت/به‌روز شد" in html

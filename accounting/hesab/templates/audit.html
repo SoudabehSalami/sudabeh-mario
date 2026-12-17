@@ -2,7 +2,7 @@
 {% block title %}رویدادها{% endblock %}
 {% block content %}
 <div class="top"><h1>گزارش رویدادهای سیستم (۵۰۰ مورد آخر)</h1></div>
-<div class="panel table-wrap"><table><thead><tr><th>زمان (UTC)</th><th>کاربر</th><th>عملیات</th><th>موجودیت</th><th>شناسه</th><th>جزئیات</th></tr></thead><tbody>
-{% for r in rows %}<tr><td class="num">{{ r.ts }}</td><td>{{ r.username or '' }}</td><td>{{ r.action }}</td><td>{{ r.entity }}</td><td>{{ r.entity_id or '' }}</td><td style="font-size:12px">{{ r.details or '' }}</td></tr>{% endfor %}
+<div class="panel table-wrap"><table><thead><tr><th>زمان</th><th>کاربر</th><th>عملیات</th><th>موجودیت</th><th>شناسه</th><th>جزئیات</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="num">{{ r.ts|jdt }}</td><td>{{ r.username or '' }}</td><td>{{ r.action }}</td><td>{{ r.entity }}</td><td>{{ r.entity_id or '' }}</td><td style="font-size:12px">{{ r.details or '' }}</td></tr>{% endfor %}
 </tbody></table></div>
 {% endblock %}

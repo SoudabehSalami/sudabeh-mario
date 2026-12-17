@@ -29,6 +29,9 @@ def parse_date(value, field: str = "تاریخ") -> str:
         return value.date().isoformat()
     if isinstance(value, _dt.date):
         return value.isoformat()
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and 20000 < value < 80000:
+        # spreadsheet serial date (days since 1899-12-30), as returned by Google Sheets / Excel
+        return (_dt.date(1899, 12, 30) + _dt.timedelta(days=int(value))).isoformat()
     if isinstance(value, jdatetime.date):
         return value.togregorian().isoformat()
     text = normalize_digits(str(value)).strip()
@@ -77,3 +80,12 @@ def jalali_year_start(iso: str | None = None) -> str:
     g = _dt.date.fromisoformat(iso) if iso else _dt.date.today()
     j = jdatetime.date.fromgregorian(date=g)
     return jdatetime.date(j.year, 1, 1).togregorian().isoformat()
+
+
+def to_jalali_datetime(utc_text: str | None) -> str:
+    """'YYYY-MM-DD HH:MM:SS' (UTC, as stored by SQLite) -> Jalali date and Tehran time (UTC+03:30)."""
+    if not utc_text:
+        return ""
+    t = _dt.datetime.fromisoformat(str(utc_text)) + _dt.timedelta(hours=3, minutes=30)
+    j = jdatetime.datetime.fromgregorian(datetime=t)
+    return f"{j.year:04d}/{j.month:02d}/{j.day:02d} {t:%H:%M}"

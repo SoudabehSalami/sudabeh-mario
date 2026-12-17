@@ -89,16 +89,19 @@ def _field_for(header) -> str | None:
     return None
 
 
-def read_rows(file_storage_or_bytes, wanted: set[str] | None = None):
-    """Read the first sheet; find the header row (first row with >=2 known fields).
-    Yields (excel_row_number, {field: value})."""
-    data = file_storage_or_bytes.read() if hasattr(file_storage_or_bytes, "read") else file_storage_or_bytes
-    try:
-        wb = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
-    except Exception:
-        raise AppError("فایل اکسل قابل خواندن نیست؛ فایل .xlsx معتبر انتخاب کنید.")
-    ws = wb.worksheets[0]
-    rows = list(ws.iter_rows(values_only=True))
+def read_rows(source, wanted: set[str] | None = None):
+    """Read rows from an .xlsx file (first sheet) or from a 2-D list (e.g. a Google Sheet);
+    find the header row (first row with >=2 known fields).
+    Returns ([(row_number, {field: value}), ...], detected_fields)."""
+    if isinstance(source, list):
+        rows = [tuple(r) for r in source]
+    else:
+        data = source.read() if hasattr(source, "read") else source
+        try:
+            wb = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+        except Exception:
+            raise AppError("فایل اکسل قابل خواندن نیست؛ فایل .xlsx معتبر انتخاب کنید.")
+        rows = list(wb.worksheets[0].iter_rows(values_only=True))
     header_idx, mapping = None, {}
     for i, row in enumerate(rows[:20]):
         m = {}
@@ -265,7 +268,15 @@ def save_rule(conn, keyword, account_id, tafsili_id=None):
 
 
 # ----------------------------------------------------------- invoice import
-def import_invoices(conn, file, *, kind="sale", post=True):
+def _group_key(kind, g) -> str:
+    payload = repr((kind, g["header"]["number"], g["header"]["date"], g["header"]["party_id"],
+                    g["header"]["warehouse_id"], g["header"]["currency"], g["header"]["fx_rate"],
+                    g["header"]["vat_pct"], [(ln["item_id"], _s(ln["qty"]), _s(ln["unit_price"]), _s(ln["discount"]))
+                                            for ln in g["lines"]]))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def import_invoices(conn, file, *, kind="sale", post=True, skip_existing=False, source="excel", stats=None):
     """ردیف‌های هم‌شماره یک فاکتور می‌شوند؛ ردیف بدون شماره، با کلید (تاریخ، مشتری) گروه‌بندی می‌شود.
     اگر «فی» خالی باشد، قیمت از قیمت‌گذاری کالا (قیمت فروش یا بهای تمام شده + درصد سود) محاسبه می‌شود."""
     rows, fields = read_rows(file)
@@ -313,11 +324,33 @@ def import_invoices(conn, file, *, kind="sale", post=True):
     if errors:
         raise AppError("خطا در فایل؛ هیچ فاکتوری ثبت نشد:\n" + "\n".join(errors[:30]))
     if not groups:
+        if skip_existing:
+            return []
         raise AppError("ردیفی برای ورود پیدا نشد.")
+    if stats is None:
+        stats = {}
+    stats.setdefault("skipped", 0)
+    stats.setdefault("warnings", [])
     created = []
     with tx(conn):
         for g in groups.values():
             h = g["header"]
+            g["import_key"] = _group_key(kind, g)
+            if skip_existing:
+                if not h["number"]:
+                    raise AppError(f"ردیف‌های {', '.join(map(str, g['rows']))}: برای اتصال زنده، "
+                                   "ستون «شماره فاکتور» الزامی است (تا فاکتور تکراری ثبت نشود).")
+                old = one(conn, "SELECT id, import_key, source FROM invoices WHERE kind=? AND number=?",
+                          (kind, h["number"]))
+                if old is not None:
+                    stats["skipped"] += 1
+                    if old["source"] != source:
+                        stats["warnings"].append(f"شماره فاکتور {h['number']} قبلاً به‌صورت دستی/اکسل ثبت شده؛ "
+                                                 "ردیف‌های شیت با این شماره ثبت نشد.")
+                    elif old["import_key"] != g["import_key"]:
+                        stats["warnings"].append(f"فاکتور {h['number']} بعد از ثبت، در شیت تغییر کرده؛ "
+                                                 "تغییرات اعمال نشد (فاکتور را در برنامه ویرایش/ابطال کنید).")
+                    continue
             try:
                 if h["currency"] != BASE_CURRENCY:
                     rate = to_rate(h["fx_rate"]) if h["fx_rate"] else cur_svc.rate_on(conn, h["currency"], h["date"])
@@ -334,7 +367,10 @@ def import_invoices(conn, file, *, kind="sale", post=True):
                             raise AppError(f"برای کالای {it['code']} قیمت فروش یا بهای تمام شده وجود ندارد؛ "
                                            "ستون «فی» را پر کنید.")
                         ln["unit_price"] = p
-                inv_id = invoices.save_invoice(conn, h, g["lines"], source="excel")
+                if source != "excel":
+                    h["description"] = "ورود از گوگل شیت"
+                inv_id = invoices.save_invoice(conn, h, g["lines"], source=source)
+                conn.execute("UPDATE invoices SET import_key=? WHERE id=?", (g["import_key"], inv_id))
                 if post:
                     invoices.post_invoice(conn, inv_id)
                 created.append(inv_id)

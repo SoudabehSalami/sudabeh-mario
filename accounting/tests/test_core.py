@@ -42,6 +42,9 @@ def test_jalali_roundtrip():
     assert iso == "2026-12-17"
     assert to_jalali(iso) == "1405/09/26"
     assert parse_date("2026-12-17") == iso
+    assert parse_date(46373) == iso  # spreadsheet serial date
+    from hesab.jalali import to_jalali_datetime
+    assert to_jalali_datetime("2026-12-17 08:33:30") == "1405/09/26 12:03"
     with pytest.raises(AppError):
         parse_date("1405/13/01")
 

@@ -40,8 +40,9 @@
     <a href="{{ url_for('report_fx') }}" class="{{ 'on' if ep=='report_fx' }}">مانده‌های ارزی و تسعیر</a>
     <a href="{{ url_for('report_profit') }}" class="{{ 'on' if ep=='report_profit' }}">سود ناخالص فروش</a>
     <a href="{{ url_for('report_statements') }}" class="{{ 'on' if ep=='report_statements' }}">سود و زیان و ترازنامه</a>
-    <h4>اکسل و بانک</h4>
-    <a href="{{ url_for('excel_page') }}" class="{{ 'on' if ep=='excel_page' }}">ورود از اکسل</a>
+    <h4>گوگل شیت، اکسل و بانک</h4>
+    <a href="{{ url_for('sheets_page') }}" class="{{ 'on' if ep=='sheets_page' }}">اتصال زنده گوگل شیت</a>
+    <a href="{{ url_for('excel_page') }}" class="{{ 'on' if ep=='excel_page' }}">ورود از فایل اکسل</a>
     <a href="{{ url_for('bank_page') }}" class="{{ 'on' if ep=='bank_page' }}">تطبیق گردش بانک</a>
     <h4>سیستم</h4>
     <a href="{{ url_for('settings_page') }}" class="{{ 'on' if ep=='settings_page' }}">تنظیمات و کاربران</a>

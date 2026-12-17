@@ -11,7 +11,7 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template, 
 from werkzeug.security import check_password_hash
 
 from .. import db as dbm
-from ..jalali import to_jalali
+from ..jalali import to_jalali, to_jalali_datetime
 from ..money import AppError, fmt_amt, fmt_qty, fmt_rate, from_amt, from_qty, from_rate, plain
 
 
@@ -26,6 +26,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         if not key_file.exists():
             key_file.write_text(secrets.token_hex(32))
         secret = key_file.read_text().strip()
+    app.config["DATA_DIR"] = str(instance)
     app.config.update(SECRET_KEY=secret, TESTING=testing, MAX_CONTENT_LENGTH=20 * 1024 * 1024,
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
@@ -80,6 +81,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         "qtyb": lambda v: fmt_qty(v, blank_zero=True),
         "rate": fmt_rate,
         "jdate": to_jalali,
+        "jdt": to_jalali_datetime,
         "dec_amt": lambda v: "" if v is None else plain(from_amt(v)),
         "dec_qty": lambda v: "" if v is None else _plain(from_qty(v)),
         "dec_rate": lambda v: "" if not v else _plain(from_rate(v)),
@@ -107,9 +109,12 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         session.clear()
         return redirect(url_for("login"))
 
-    from . import views_core, views_stock, views_reports, views_assets, views_excel  # noqa: F401
-    for mod in (views_core, views_stock, views_reports, views_assets, views_excel):
+    from . import views_core, views_stock, views_reports, views_assets, views_excel, views_sheets  # noqa: F401
+    for mod in (views_core, views_stock, views_reports, views_assets, views_excel, views_sheets):
         mod.register(app)
+    if not testing and app.config["DB_PATH"] != ":memory:" and os.environ.get("HESAB_SYNC", "1") != "0":
+        from ..services.gsheets import start_scheduler
+        start_scheduler(app.config["DB_PATH"])
     return app
 
 

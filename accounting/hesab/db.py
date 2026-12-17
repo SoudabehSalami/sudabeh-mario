@@ -188,8 +188,16 @@ SEED_CURRENCIES = [
 ]
 
 
+def _migrate(conn):
+    """Bring databases created by older versions up to date."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(invoices)")}
+    if "import_key" not in cols:
+        conn.execute("ALTER TABLE invoices ADD COLUMN import_key TEXT")
+
+
 def init_db(conn: Conn, seed: bool = True, admin_password: str | None = "admin"):
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    _migrate(conn)
     if not seed:
         return
     with tx(conn):

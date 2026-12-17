@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}اتصال زنده گوگل شیت{% endblock %}
+{% block content %}
+<div class="top"><h1>اتصال زنده به Google Sheets</h1>
+<div class="actions">{% if links %}<form method="post">{{ m.csrf() }}<button class="btn ok" name="action" value="sync_all">همگام‌سازی همه</button></form>{% endif %}
+<a class="btn light" href="{{ url_for('excel_page') }}">قالب ستون‌ها</a></div></div>
+
+<div class="panel table-wrap"><h2>اتصال‌ها</h2>
+<table><thead><tr><th>نام</th><th>نوع</th><th>روش</th><th>همگام‌سازی خودکار</th><th>آخرین همگام‌سازی</th><th>نتیجه</th><th></th></tr></thead><tbody>
+{% for l in links %}<tr>
+<td><a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>{% if not l.is_active %} <span class="badge cancelled">غیرفعال</span>{% endif %}</td>
+<td>{{ kinds[l.kind] }}</td><td>{{ 'لینک' if l.auth=='link' else 'حساب سرویس' }}{% if l.tab_name %} / {{ l.tab_name }}{% endif %}</td>
+<td>{{ ('هر ' ~ l.interval_min ~ ' دقیقه') if l.interval_min else 'دستی' }}</td><td class="num">{{ l.last_sync|jdt or '—' }}</td>
+<td style="white-space:pre-line; font-size:12.5px; max-width:380px">{% if l.last_status=='ok' %}<span class="badge posted">موفق</span>{% elif l.last_status=='error' %}<span class="badge draft" style="color:var(--err)">خطا</span>{% endif %} {{ l.last_message }}</td>
+<td class="actions"><form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ l.id }}"><button class="btn sm ok" name="action" value="sync">همگام‌سازی</button></form>
+<a class="btn sm light" href="?preview={{ l.id }}">پیش‌نمایش</a><a class="btn sm light" href="?edit={{ l.id }}">ویرایش</a>
+<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ l.id }}"><button class="btn sm danger" name="action" value="delete" data-confirm="اتصال حذف شود؟ (اطلاعات ثبت‌شده باقی می‌ماند)">حذف</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">هنوز اتصالی تعریف نشده است.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if prev %}<div class="panel table-wrap"><h2>پیش‌نمایش «{{ prev.link.name }}»</h2>
+{% if prev.error %}<div class="flash error">{{ prev.error }}</div>
+{% else %}<p>ستون‌های شناخته‌شده: {% for f in prev.fields %}<span class="badge posted">{{ labels.get(f, f) }}</span> {% endfor %} — {{ prev.n }} ردیف داده.
+برای ثبت، دکمه «همگام‌سازی» را بزنید.</p>
+<table>{% for row in prev['values'] %}<tr>{% for c in row[:12] %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table>
+{% endif %}</div>{% endif %}
+
+<form method="post" class="panel">{{ m.csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+<h2>{{ 'ویرایش اتصال' if edit else 'اتصال جدید' }}</h2>
+<div class="grid g4">
+<div><label>نام اتصال</label><input name="name" required value="{{ edit.name if edit else '' }}" placeholder="مثلاً گردش بانک ملت"></div>
+<div><label>نوع اطلاعات</label><select name="kind" id="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.kind==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div style="grid-column: span 2"><label>نشانی گوگل شیت (از نوار مرورگر کپی کنید)</label><input name="url" class="num" required value="{{ edit.url if edit else '' }}" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0"></div>
+<div><label>روش اتصال</label><select name="auth">{% for k, v in auths.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.auth==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>نام برگه (tab) — خالی = برگه موجود در نشانی</label><input name="tab_name" value="{{ edit.tab_name if edit else '' }}"></div>
+<div><label>همگام‌سازی خودکار هر چند دقیقه (۰ = دستی)</label><input name="interval_min" class="num" value="{{ edit.interval_min if edit else '15' }}"></div>
+<label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not edit or edit.is_active }}> فعال</label>
+</div>
+<div class="grid g4 opt opt-bank" style="margin-top:12px">
+<div><label>حساب معین بانک</label><select name="bank_account_id">{{ m.acc_options(accounts, edit_opts.get('bank_account_id')) }}</select></div>
+<div><label>تفصیلی بانک</label><select name="bank_tafsili_id">{{ m.taf_options(tafsilis, edit_opts.get('bank_tafsili_id')) }}</select></div>
+<div><label>ارز حساب بانکی</label><select name="currency">{% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if edit_opts.get('currency','IRR')==c.code }}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+<div><label>نرخ ثابت ارز (اختیاری)</label><input name="fx_rate" class="num" value="{{ edit_opts.get('fx_rate') or '' }}"></div>
+</div>
+<div class="grid g4 opt opt-sales opt-purchases" style="margin-top:12px">
+<label class="check"><input type="checkbox" name="post" value="1" {{ 'checked' if not edit or edit_opts.get('post') }}> فاکتورها قطعی شوند (اثر روی انبار و صدور سند)</label>
+</div>
+<div class="actions" style="margin-top:12px"><button class="btn">ذخیره و پیش‌نمایش</button>{% if edit %}<a class="btn light" href="{{ url_for('sheets_page') }}">انصراف</a>{% endif %}</div>
+</form>
+
+<div class="grid g2">
+<div class="panel"><h2>روش ۱: شیت با لینک اشتراکی (ساده)</h2>
+<ol><li>در گوگل شیت: Share ← General access ← <b>Anyone with the link</b> ← <b>Viewer</b>.</li>
+<li>نشانی شیت را در فرم بالا وارد کنید.</li></ol>
+<p class="muted">هر کسی که لینک را داشته باشد می‌تواند شیت را ببیند؛ برای اطلاعات محرمانه (مثل گردش بانک) روش ۲ توصیه می‌شود.</p></div>
+<div class="panel"><h2>روش ۲: شیت خصوصی با حساب سرویس گوگل (امن)</h2>
+<ol><li>در Google Cloud Console یک پروژه بسازید، <b>Google Sheets API</b> را فعال کنید.</li>
+<li>در IAM ← Service Accounts یک حساب سرویس بسازید و از بخش Keys یک کلید <b>JSON</b> دریافت کنید.</li>
+<li>فایل JSON را این‌جا بارگذاری کنید.</li>
+<li>شیت را با ایمیل حساب سرویس، با دسترسی <b>Viewer</b>، Share کنید.</li></ol>
+{% if sa_email %}<p>ایمیل حساب سرویس فعلی: <b class="num">{{ sa_email }}</b></p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="filters">{{ m.csrf() }}<input type="hidden" name="action" value="service_key">
+<div><label>فایل کلید JSON</label><input type="file" name="file" accept=".json" required></div><button class="btn light">بارگذاری کلید</button></form></div>
+</div>
+<div class="panel"><h2>نکات</h2><ul>
+<li>ستون‌ها همان ستون‌های قالب اکسل هستند (تاریخ، شرح، واریز، برداشت، شماره فاکتور، کد مشتری، کد کالا، تعداد، فی، ...). ترتیب ستون‌ها مهم نیست.</li>
+<li>تاریخ را به‌صورت متن شمسی (1405/09/26) یا 2026-12-17 بنویسید. کدهایی که با صفر شروع می‌شوند (مثل 0001) را در شیت به‌صورت متن (Plain text) قالب‌بندی کنید.</li>
+<li>همگام‌سازی تکراری چیزی را دوبار ثبت نمی‌کند: ردیف بانک تکراری نادیده گرفته می‌شود، فاکتور با «شماره فاکتور» شناخته می‌شود (این ستون برای اتصال زنده الزامی است) و کالا/تفصیلی/کدینگ با کد به‌روز می‌شود.</li>
+<li>اگر در فاکتور «فی» خالی باشد، قیمت به‌صورت خودکار از قیمت‌گذاری (بهای تمام شده + درصد سود) تعیین می‌شود. با اتصال «کالا و قیمت فروش» هم می‌توانید قیمت‌ها را از شیت به‌روز کنید.</li>
+<li>هر همگام‌سازی «همه یا هیچ» است؛ اگر ردیفی خطا داشته باشد هیچ‌چیز ثبت نمی‌شود و شماره ردیف در ستون نتیجه نمایش داده می‌شود.</li>
+<li>همگام‌سازی خودکار تا وقتی برنامه در حال اجراست، هر دقیقه اتصال‌های سررسیده را بررسی می‌کند.</li></ul></div>
+{% endblock %}
+{% block scripts %}<script>
+function showOpts(){ const k=document.getElementById('kind').value;
+  document.querySelectorAll('.opt').forEach(el=>{ el.style.display = el.classList.contains('opt-'+k) ? '' : 'none'; }); }
+document.getElementById('kind').addEventListener('change', showOpts); showOpts();
+</script>{% endblock %}
