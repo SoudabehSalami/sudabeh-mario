@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}قیمت‌گذاری{% endblock %}
+{% block content %}
+<div class="top"><h1>قیمت‌گذاری کالا (بهای تمام شده + درصد سود)</h1>{{ m.export_link() }}</div>
+<p class="muted">قیمت پیشنهادی = بهای میانگین موزون (یا آخرین بهای خرید اگر موجودی صفر است) × (۱ + درصد سود کالا/گروه)، گرد شده به {{ rounding }} ریال.</p>
+<form method="post" class="panel table-wrap">{{ m.csrf() }}
+<table><thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)"></th><th>کد</th><th>کالا</th><th>گروه</th><th class="num">موجودی</th><th class="num">بهای میانگین</th><th class="num">آخرین بهای خرید</th><th class="num">درصد سود</th><th class="num">قیمت پیشنهادی</th><th class="num">قیمت فروش فعلی</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{% if r.suggested is not none %}<input type="checkbox" class="sel" name="item_id" value="{{ r.item.id }}">{% endif %}</td>
+<td class="num">{{ r.item.code }}</td><td>{{ r.item.name }}</td><td>{{ r.item.cat_name or '' }}</td><td class="num">{{ r.qty|qty }}</td>
+<td class="num">{{ r.avg|money if r.avg is not none else '' }}</td><td class="num">{{ r.last|money if r.last is not none else '' }}</td><td class="num">{{ r.markup|money(2) }}</td>
+<td class="num"><b>{{ r.suggested|money if r.suggested is not none else '—' }}</b></td><td class="num">{{ r.item.sale_price|amtb }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted">کالایی نیست.</td></tr>{% endfor %}</tbody></table>
+<div class="actions" style="margin-top:10px"><button class="btn" data-confirm="قیمت فروش کالاهای انتخابی با قیمت پیشنهادی جایگزین شود؟">اعمال قیمت پیشنهادی روی انتخاب‌شده‌ها</button></div>
+</form>
+{% endblock %}

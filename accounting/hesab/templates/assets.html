@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}دفتر اموال{% endblock %}
+{% block content %}
+<div class="top"><h1>دفتر اموال و دارایی‌های ثابت</h1><div class="actions"><a class="btn" href="{{ url_for('asset_form') }}">دارایی جدید</a><a class="btn light" href="{{ url_for('depreciation_page') }}">محاسبه استهلاک</a>{{ m.export_link() }}</div></div>
+<div class="panel"><form class="filters" method="get"><div><label>تا تاریخ</label><input name="as_of" value="{{ request.args.get('as_of','') }}" placeholder="امروز"></div><button class="btn light">نمایش</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>کد اموال</th><th>پلاک</th><th>نام</th><th>طبقه</th><th>تاریخ تحصیل</th><th class="num">بهای تمام شده</th><th class="num">استهلاک انباشته</th><th class="num">ارزش دفتری</th><th>روش</th><th>محل / تحویل‌گیرنده</th><th>وضعیت</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="num"><a href="{{ url_for('asset_form', id=a.id) }}">{{ a.code }}</a></td><td>{{ a.tag_no }}</td><td>{{ a.name }}</td><td>{{ a.cat_name }}</td><td>{{ a.acquisition_date|jdate }}</td>
+<td class="num">{{ a.cost|amt }}</td><td class="num">{{ a.accum|amt }}</td><td class="num">{{ a.book|amt }}</td><td>{{ methods[a.method] }}</td><td>{{ a.location }}{% if a.custodian %} / {{ a.custodian }}{% endif %}</td>
+<td>{{ 'فعال' if a.status=='active' else 'واگذار شده' }}</td></tr>
+{% else %}<tr><td colspan="11" class="muted">دارایی ثبت نشده است.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="5">جمع</td><td class="num">{{ totals.cost|amt }}</td><td class="num">{{ totals.accum|amt }}</td><td class="num">{{ totals.book|amt }}</td><td colspan="3"></td></tr></tfoot></table></div>
+{% endblock %}

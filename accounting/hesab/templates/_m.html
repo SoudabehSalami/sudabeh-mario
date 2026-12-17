@@ -1,0 +1,29 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro acc_options(accounts, selected=None, blank='— انتخاب حساب —') %}
+  <option value="">{{ blank }}</option>
+  {% for a in accounts %}
+  <option value="{{ a.id }}" {{ 'selected' if selected and selected|string == a.id|string }}>{{ a.code }} - {{ a.name }}</option>
+  {% endfor %}
+{% endmacro %}
+
+{% macro taf_options(tafsilis, selected=None, blank='— تفصیلی —') %}
+  <option value="">{{ blank }}</option>
+  {% for t in tafsilis %}
+  <option value="{{ t.id }}" {{ 'selected' if selected and selected|string == t.id|string }}>{{ t.code }} - {{ t.name }}</option>
+  {% endfor %}
+{% endmacro %}
+
+{% macro status_badge(s, names=None) %}
+  <span class="badge {{ s }}">{{ (names or {'draft':'پیش‌نویس','posted':'قطعی','cancelled':'باطل','pending':'باز','ignored':'نادیده'}).get(s, s) }}</span>
+{% endmacro %}
+
+{% macro date_filters(show_drafts=true) %}
+  <div><label>از تاریخ</label><input name="from" value="{{ request.args.get('from','') }}" placeholder="1405/01/01"></div>
+  <div><label>تا تاریخ</label><input name="to" value="{{ request.args.get('to','') }}" placeholder="1405/12/29"></div>
+  {% if show_drafts %}<label class="check"><input type="checkbox" name="drafts" value="1" {{ 'checked' if request.args.get('drafts') }}> شامل پیش‌نویس‌ها</label>{% endif %}
+{% endmacro %}
+
+{% macro export_link() %}
+  <a class="btn light" href="{{ request.path }}?{{ request.query_string.decode() }}&export=1">خروجی اکسل</a>
+{% endmacro %}

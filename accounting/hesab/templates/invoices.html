@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}فاکتورهای {{ kinds[kind] }}{% endblock %}
+{% block content %}
+<div class="top"><h1>فاکتورهای {{ kinds[kind] }}</h1><div class="actions"><a class="btn" href="{{ url_for('invoice_new', kind=kind) }}">فاکتور {{ kinds[kind] }} جدید</a>
+<a class="btn light" href="{{ url_for('excel_page') }}">ورود از اکسل</a>{{ m.export_link() }}</div></div>
+<div class="panel"><form class="filters" method="get">{{ m.date_filters(false) }}
+<div><label>وضعیت</label><select name="status"><option value="">همه</option>{% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('status')==k }}>{{ v }}</option>{% endfor %}</select></div>
+<button class="btn light">فیلتر</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف حساب</th><th>ارز</th><th class="num">مبلغ کل</th><th class="num">مبلغ ریالی</th>{% if kind=='sale' %}<th class="num">بهای تمام شده</th>{% endif %}<th>سند</th><th>وضعیت</th></tr></thead><tbody>
+{% for i in rows %}<tr><td><a href="{{ url_for('invoice_view', iid=i.id) }}">{{ i.number }}</a></td><td>{{ i.date|jdate }}</td><td>{{ i.party_name }}</td><td>{{ i.currency }}</td>
+<td class="num">{{ i.total|amt(0 if i.currency=='IRR' else 2) }}</td><td class="num">{{ i.total_irr|amt }}</td>{% if kind=='sale' %}<td class="num">{{ i.cost_total|amtb }}</td>{% endif %}
+<td>{% if i.voucher_id %}<a href="{{ url_for('voucher_view', vid=i.voucher_id) }}">{{ i.voucher_number }}</a>{% endif %}</td><td>{{ m.status_badge(i.status) }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">فاکتوری یافت نشد.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

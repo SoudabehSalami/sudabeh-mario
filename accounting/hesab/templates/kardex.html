@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}کاردکس {{ item.code }}{% endblock %}
+{% block content %}
+<div class="top"><h1>کاردکس کالا: {{ item.code }} - {{ item.name }}</h1>{{ m.export_link() }}</div>
+<div class="panel"><form class="filters" method="get"><div><label>انبار</label><select name="warehouse_id" onchange="this.form.submit()"><option value="">همه</option>{% for w in whs %}<option value="{{ w.id }}" {{ 'selected' if request.args.get('warehouse_id')|string==w.id|string }}>{{ w.name }}</option>{% endfor %}</select></div></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>انبار</th><th class="num">وارده</th><th class="num">صادره</th><th class="num">بهای واحد</th><th class="num">مبلغ</th><th class="num">مانده انبار</th><th class="num">مانده کل</th><th class="num">مانده ریالی کل</th><th>مرجع</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.date|jdate }}</td><td>{{ r.kind_name }}</td><td>{{ r.warehouse }}</td>
+<td class="num dr">{{ r.qty|qty if r.qty > 0 else '' }}</td><td class="num cr">{{ (-r.qty)|qty if r.qty < 0 else '' }}</td>
+<td class="num">{{ r.unit_cost|money if r.unit_cost is not none else '' }}</td><td class="num">{{ r.cost|amt }}</td>
+<td class="num">{{ r.wh_qty|qty }}</td><td class="num">{{ r.run_qty|qty }}</td><td class="num">{{ r.run_value|amt }}</td>
+<td>{% if r.doc_type=='invoice' %}<a href="{{ url_for('invoice_view', iid=r.doc_id) }}">فاکتور</a>{% else %}<a href="{{ url_for('stock_doc_view', did=r.doc_id) }}">سند انبار</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="11" class="muted">گردشی ندارد.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

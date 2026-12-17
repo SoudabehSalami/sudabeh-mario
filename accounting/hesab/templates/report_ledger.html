@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}گردش حساب{% endblock %}
+{% block content %}
+<div class="top"><h1>گردش حساب / تفصیلی (ریالی و ارزی)</h1>{% if data %}{{ m.export_link() }}{% endif %}</div>
+<div class="panel"><form class="filters" method="get">
+<div style="min-width:260px"><label>حساب (گروه، کل یا معین)</label><select name="account_id"><option value="">— همه حساب‌ها —</option>
+{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if account_id==a.id }}>{{ '— ' * (a.level-1) }}{{ a.code }} - {{ a.name }}</option>{% endfor %}</select></div>
+<div style="min-width:200px"><label>تفصیلی</label><select name="tafsili_id">{{ m.taf_options(tafsilis, tafsili_id, '— همه —') }}</select></div>
+<div><label>ارز (برای گردش ارزی)</label><select name="currency"><option value="">همه ارزها (ریالی)</option>{% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if cur==c.code }}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+{{ m.date_filters() }}<button class="btn">نمایش</button></form></div>
+{% if data %}
+<div class="panel table-wrap"><table><thead><tr><th>تاریخ</th><th>سند</th><th>حساب</th><th>تفصیلی</th><th>شرح</th>
+{% if cur %}<th class="num">نرخ</th><th class="num">بدهکار {{ cur }}</th><th class="num">بستانکار {{ cur }}</th><th class="num">مانده {{ cur }}</th>{% endif %}
+<th class="num">بدهکار (ریال)</th><th class="num">بستانکار (ریال)</th><th class="num">مانده (ریال)</th><th>تشخیص</th></tr></thead><tbody>
+<tr class="lvl1"><td colspan="5">مانده از قبل</td>{% if cur %}<td></td><td></td><td></td><td class="num">{{ data.opening.fx|amt(2) }}</td>{% endif %}<td></td><td></td><td class="num">{{ data.opening.irr|amt }}</td><td>{{ 'بد' if data.opening.irr > 0 else ('بس' if data.opening.irr < 0 else '—') }}</td></tr>
+{% for r in data.rows %}<tr>
+<td>{{ r.date|jdate }}</td><td><a href="{{ url_for('voucher_view', vid=r.voucher_id) }}">{{ r.number }}</a>{% if r.status=='draft' %} <span class="badge draft">پیش‌نویس</span>{% endif %}</td>
+<td>{{ r.acc_code }} {{ r.acc_name }}</td><td>{{ r.taf_name or '' }}</td><td>{{ r.description or r.v_desc }}</td>
+{% if cur %}<td class="num">{{ r.fx_rate|rate }}</td><td class="num dr">{{ r.fx_debit|amtb(2) }}</td><td class="num cr">{{ r.fx_credit|amtb(2) }}</td><td class="num">{{ r.fx_balance|amt(2) }}</td>{% endif %}
+<td class="num dr">{{ r.debit|amtb }}</td><td class="num cr">{{ r.credit|amtb }}</td><td class="num">{{ r.balance|amt }}</td><td>{{ 'بد' if r.balance > 0 else ('بس' if r.balance < 0 else '—') }}</td></tr>
+{% endfor %}</tbody>
+<tfoot><tr><td colspan="5">جمع گردش / مانده پایان</td>{% if cur %}<td></td><td class="num">{{ data.totals.fx_debit|amt(2) }}</td><td class="num">{{ data.totals.fx_credit|amt(2) }}</td><td class="num">{{ data.closing.fx|amt(2) }}</td>{% endif %}
+<td class="num">{{ data.totals.debit|amt }}</td><td class="num">{{ data.totals.credit|amt }}</td><td class="num">{{ data.closing.irr|amt }}</td><td></td></tr></tfoot></table></div>
+{% else %}<div class="panel muted">حساب یا تفصیلی را انتخاب کنید. برای گردش ارزی (دلار، یورو، لیر، ...) ارز را هم انتخاب کنید.</div>{% endif %}
+{% endblock %}

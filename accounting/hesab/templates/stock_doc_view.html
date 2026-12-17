@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}سند انبار{% endblock %}
+{% block content %}
+<div class="top"><h1>{{ kinds[d.kind] }} شماره {{ d.number }} {{ m.status_badge(d.status) }}</h1>
+<div class="actions no-print">{% if d.status=='posted' %}<form method="post">{{ m.csrf() }}<button class="btn danger" data-confirm="سند انبار باطل شود؟ بهای تمام شده اسناد بعدی بازمحاسبه می‌شود.">ابطال</button></form>{% endif %}
+<button class="btn light" onclick="print()">چاپ</button></div></div>
+<div class="panel"><div class="grid g4"><div><label>تاریخ</label>{{ d.date|jdate }}</div><div><label>انبار</label>{{ d.wh_name }}{% if d.to_wh_name %} ← {{ d.to_wh_name }}{% endif %}</div>
+<div><label>سند حسابداری</label>{% if d.voucher_id %}<a href="{{ url_for('voucher_view', vid=d.voucher_id) }}">{{ d.voucher_number }}</a>{% else %}—{% endif %}</div><div><label>شرح</label>{{ d.description }}</div></div></div>
+<div class="panel"><table><thead><tr><th>کد</th><th>کالا</th><th class="num">مقدار</th><th>واحد</th><th class="num">بهای واحد</th><th class="num">مبلغ</th></tr></thead><tbody>
+{% for l in lines %}<tr><td class="num">{{ l.item_code }}</td><td>{{ l.item_name }}</td><td class="num">{{ l.qty|qty }}</td><td>{{ l.unit }}</td><td class="num">{{ l.unit_cost|amtb }}</td><td class="num">{{ l.total_cost|amtb }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

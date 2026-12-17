@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}طبقات اموال{% endblock %}
+{% block content %}
+<div class="top"><h1>طبقات و کدینگ اموال</h1></div>
+<form method="post" class="panel">{{ m.csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+<h2>{{ 'ویرایش طبقه ' ~ edit.code if edit else 'طبقه جدید' }}</h2>
+<div class="grid g4">
+<div><label>کد طبقه (پیشوند کد اموال)</label><input name="code" required value="{{ edit.code if edit else '' }}" placeholder="مثلاً ITE"></div>
+<div><label>نام</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+<div><label>روش استهلاک</label><select name="method">{% for k, v in methods.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.method==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>عمر مفید (ماه) / نرخ نزولی (٪ سالانه)</label><div class="grid g2"><input name="useful_life_months" class="num" value="{{ edit.useful_life_months if edit else '' }}" placeholder="ماه"><input name="rate_pct" class="num" value="{{ edit.rate_pct|dec_amt if edit else '' }}" placeholder="٪"></div></div>
+<div><label>حساب دارایی</label><select name="asset_account_id">{{ m.acc_options(accounts, edit.asset_account_id if edit) }}</select></div>
+<div><label>حساب استهلاک انباشته</label><select name="accum_account_id">{{ m.acc_options(accounts, edit.accum_account_id if edit) }}</select></div>
+<div><label>حساب هزینه استهلاک</label><select name="expense_account_id">{{ m.acc_options(accounts, edit.expense_account_id if edit) }}</select></div>
+</div><div class="actions" style="margin-top:12px"><button class="btn">ذخیره</button></div></form>
+<div class="panel"><table><thead><tr><th>کد</th><th>نام</th><th>روش</th><th>عمر/نرخ</th><th>حساب دارایی</th><th>استهلاک انباشته</th><th>هزینه</th><th class="num">تعداد</th><th></th></tr></thead><tbody>
+{% for c in rows %}<tr><td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ methods[c.method] }}</td><td>{{ (c.useful_life_months ~ ' ماه') if c.method=='straight' else (c.rate_pct|dec_amt ~ '٪') }}</td>
+<td class="num">{{ c.a_code }}</td><td class="num">{{ c.ac_code }}</td><td class="num">{{ c.e_code }}</td><td class="num">{{ c.n }}</td><td><a class="btn sm light" href="?edit={{ c.id }}">ویرایش</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}حساب‌های تفصیلی{% endblock %}
+{% block content %}
+<div class="top"><h1>حساب‌های تفصیلی (اشخاص، بانک‌ها، پروژه‌ها، ...)</h1>
+  <a class="btn light" href="{{ url_for('excel_template', kind='tafsili') }}">قالب اکسل</a></div>
+<div class="panel"><h2>{{ 'ویرایش ' ~ edit.name if edit else 'تفصیلی جدید' }}</h2>
+<form method="post">{{ m.csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+<div class="grid g5">
+  <div><label>کد</label><input name="code" class="num" required value="{{ edit.code if edit else suggested }}"></div>
+  <div><label>نام</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+  <div><label>نوع</label><select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.kind==k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>تلفن</label><input name="phone" value="{{ edit.phone if edit else '' }}"></div>
+  <div><label>کد/شناسه ملی</label><input name="national_id" value="{{ edit.national_id if edit else '' }}"></div>
+  <div style="grid-column: span 3"><label>نشانی</label><input name="address" value="{{ edit.address if edit else '' }}"></div>
+  <label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not edit or edit.is_active }}> فعال</label>
+</div>
+<div class="actions" style="margin-top:12px"><button class="btn">ذخیره</button>{% if edit %}<a class="btn light" href="{{ url_for('tafsili_page') }}">انصراف</a>{% endif %}</div>
+</form></div>
+<div class="panel">
+<form class="filters" method="get"><div><label>جستجو</label><input name="q" value="{{ request.args.get('q','') }}"></div>
+<div><label>نوع</label><select name="kind"><option value="">همه</option>{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('kind')==k }}>{{ v }}</option>{% endfor %}</select></div>
+<button class="btn light">فیلتر</button></form><br>
+<table><thead><tr><th>کد</th><th>نام</th><th>نوع</th><th>تلفن</th><th>شناسه</th><th>وضعیت</th><th></th></tr></thead><tbody>
+{% for t in rows %}<tr><td class="num">{{ t.code }}</td><td>{{ t.name }}</td><td>{{ kinds[t.kind] }}</td><td>{{ t.phone }}</td><td>{{ t.national_id }}</td>
+<td>{{ 'فعال' if t.is_active else 'غیرفعال' }}</td><td class="actions"><a class="btn sm light" href="?edit={{ t.id }}">ویرایش</a>
+<a class="btn sm light" href="{{ url_for('report_ledger', tafsili_id=t.id) }}">گردش</a>
+<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ t.id }}"><button class="btn sm danger" name="action" value="delete" data-confirm="حذف شود؟">حذف</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">موردی نیست.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

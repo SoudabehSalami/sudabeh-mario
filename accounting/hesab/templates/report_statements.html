@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}صورت‌های مالی{% endblock %}
+{% block content %}
+<div class="top"><h1>صورت سود و زیان و ترازنامه</h1><button class="btn light no-print" onclick="print()">چاپ</button></div>
+<div class="panel no-print"><form class="filters" method="get">{{ m.date_filters() }}<button class="btn">نمایش</button></form></div>
+<div class="grid g2">
+<div class="panel"><h2>صورت سود و زیان از {{ date_from|jdate }} تا {{ date_to|jdate }}</h2>
+<table><tbody><tr class="lvl1"><td colspan="2">درآمدها</td></tr>
+{% for r in pl.revenue %}<tr><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount|amt }}</td></tr>{% endfor %}
+<tr class="lvl1"><td>جمع درآمدها</td><td class="num">{{ pl.total_revenue|amt }}</td></tr>
+<tr class="lvl1"><td colspan="2">بهای تمام شده و هزینه‌ها</td></tr>
+{% for r in pl.expense %}<tr><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount|amt }}</td></tr>{% endfor %}
+<tr class="lvl1"><td>جمع هزینه‌ها</td><td class="num">{{ pl.total_expense|amt }}</td></tr></tbody>
+<tfoot><tr><td>سود (زیان) خالص</td><td class="num">{{ pl.net|amt }}</td></tr></tfoot></table></div>
+<div class="panel"><h2>ترازنامه در {{ date_to|jdate }}</h2>
+{% set titles = {'asset':'دارایی‌ها','liability':'بدهی‌ها','equity':'حقوق مالکانه'} %}
+<table><tbody>{% for key in ('asset','liability','equity') %}<tr class="lvl1"><td colspan="2">{{ titles[key] }}</td></tr>
+{% for r in bs.sections[key] %}<tr><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount|amt }}</td></tr>{% endfor %}
+{% if key == 'equity' %}<tr><td>سود (زیان) انباشته دوره (حساب‌های موقت بسته نشده)</td><td class="num">{{ bs.profit|amt }}</td></tr>{% endif %}
+<tr class="lvl1"><td>جمع {{ titles[key] }}</td><td class="num">{{ (bs.totals[key] + (bs.profit if key=='equity' else 0))|amt }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td>جمع بدهی‌ها و حقوق مالکانه</td><td class="num">{{ (bs.totals.liability + bs.totals.equity + bs.profit)|amt }}</td></tr></tfoot></table>
+{% if not bs.balanced %}<div class="flash error">ترازنامه تراز نیست؛ اسناد را بررسی کنید.</div>{% else %}<p class="muted">ترازنامه تراز است ✓</p>{% endif %}</div>
+</div>
+{% endblock %}

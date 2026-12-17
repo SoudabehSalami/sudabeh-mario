@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}{{ 'ویرایش سند ' ~ v.number if v else 'سند جدید' }}{% endblock %}
+{% block content %}
+<div class="top"><h1>{{ 'ویرایش سند شماره ' ~ v.number if v else 'سند حسابداری جدید' }}</h1></div>
+<form method="post">{{ m.csrf() }}
+<div class="panel"><div class="grid g4">
+  <div><label>تاریخ (شمسی)</label><input name="date" required value="{{ form.get('date','') }}" placeholder="1405/09/26"></div>
+  <div style="grid-column: span 3"><label>شرح سند</label><input name="description" value="{{ form.get('description','') }}"></div>
+</div></div>
+<div class="panel table-wrap">
+<p class="muted" style="margin-top:0">برای ردیف ارزی، ارز را انتخاب و مبلغ را <b>به همان ارز</b> وارد کنید؛ معادل ریالی با نرخ واردشده (یا نرخ ثبت‌شده در تاریخ سند) محاسبه می‌شود.</p>
+<table class="lines"><thead><tr><th style="width:22%">حساب معین</th><th style="width:15%">تفصیلی</th><th>شرح ردیف</th><th style="width:80px">ارز</th><th style="width:105px">نرخ</th><th style="width:135px">بدهکار</th><th style="width:135px">بستانکار</th><th></th></tr></thead>
+<tbody id="vlines">
+{% for ln in lines %}
+<tr>
+  <td><select name="account_id[]">{{ m.acc_options(posting_accounts, ln.get('account_id')) }}</select></td>
+  <td><select name="tafsili_id[]">{{ m.taf_options(tafsilis, ln.get('tafsili_id')) }}</select></td>
+  <td><input name="description[]" value="{{ ln.get('description','') }}"></td>
+  <td><select name="currency[]">{% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if ln.get('currency', 'IRR')==c.code }}>{{ c.code }}</option>{% endfor %}</select></td>
+  <td><input name="fx_rate[]" class="num money" value="{{ ln.get('fx_rate','') }}" placeholder="نرخ روز"></td>
+  <td><input name="debit[]" class="num money dr" value="{{ ln.get('debit','') }}"></td>
+  <td><input name="credit[]" class="num money cr" value="{{ ln.get('credit','') }}"></td>
+  <td><button type="button" class="btn sm danger" data-del-row>×</button></td>
+</tr>
+{% endfor %}
+</tbody></table>
+<div class="actions" style="margin-top:8px"><button type="button" class="btn light sm" data-add-row="#vlines">+ ردیف</button></div>
+<div class="totals"><span>جمع بدهکار (ریال): <span id="tdr">0</span></span><span>جمع بستانکار (ریال): <span id="tcr">0</span></span><span id="tdiff"></span></div>
+</div>
+<div class="actions"><button class="btn light" name="action" value="save">ذخیره پیش‌نویس</button>
+<button class="btn ok" name="action" value="post">ذخیره و قطعی کردن</button>
+<a class="btn light" href="{{ url_for('voucher_view', vid=v.id) if v else url_for('vouchers_page') }}">انصراف</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+function vtotals(){
+  let dr=0, cr=0;
+  document.querySelectorAll('#vlines tr').forEach(tr=>{
+    const cur = tr.querySelector('[name="currency[]"]').value;
+    const rate = cur==='IRR' ? 1 : hesab.num(tr.querySelector('[name="fx_rate[]"]').value);
+    dr += Math.round(hesab.num(tr.querySelector('[name="debit[]"]').value) * (rate||0));
+    cr += Math.round(hesab.num(tr.querySelector('[name="credit[]"]').value) * (rate||0));
+  });
+  document.getElementById('tdr').textContent = hesab.fmt(dr);
+  document.getElementById('tcr').textContent = hesab.fmt(cr);
+  const d = document.getElementById('tdiff');
+  d.textContent = dr===cr ? 'تراز است ✓' : 'اختلاف: ' + hesab.fmt(Math.abs(dr-cr));
+  d.className = dr===cr ? '' : 'bad';
+}
+document.addEventListener('input', vtotals); document.addEventListener('lines-changed', vtotals); vtotals();
+</script>{% endblock %}

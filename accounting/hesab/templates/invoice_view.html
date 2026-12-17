@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}فاکتور {{ inv.number }}{% endblock %}
+{% block content %}
+{% set d = cur.decimals %}
+<div class="top"><h1>فاکتور {{ kinds[inv.kind] }} شماره {{ inv.number }} {{ m.status_badge(inv.status) }}</h1>
+<div class="actions no-print">
+{% if inv.status=='draft' %}<a class="btn" href="{{ url_for('invoice_edit', iid=inv.id) }}">ویرایش</a>
+<form method="post">{{ m.csrf() }}<button class="btn ok" name="action" value="post">قطعی کردن</button></form>
+<form method="post">{{ m.csrf() }}<button class="btn danger" name="action" value="cancel" data-confirm="فاکتور پیش‌نویس حذف شود؟">حذف</button></form>
+{% elif inv.status=='posted' %}<form method="post">{{ m.csrf() }}<button class="btn danger" name="action" value="cancel" data-confirm="فاکتور باطل شود؟ گردش انبار و سند حسابداری آن حذف و بهای تمام شده بازمحاسبه می‌شود.">ابطال فاکتور</button></form>{% endif %}
+<button class="btn light" onclick="print()">چاپ</button></div></div>
+<div class="panel">
+<div class="print-only"><h2 style="text-align:center">{{ company }} — صورتحساب {{ kinds[inv.kind] }}</h2></div>
+<div class="grid g4">
+<div><label>تاریخ</label>{{ inv.date|jdate }}</div><div><label>{{ 'خریدار' if inv.kind=='sale' else 'فروشنده' }}</label>{{ party.code }} - {{ party.name }}{% if party.national_id %}<br><span class="muted">شناسه: {{ party.national_id }}</span>{% endif %}</div>
+<div><label>انبار</label>{{ inv.wh_name }}</div><div><label>ارز / نرخ</label>{{ cur.name }}{% if inv.fx_rate %} — {{ inv.fx_rate|rate }} ریال{% endif %}</div>
+<div><label>سند حسابداری</label>{% if inv.voucher_id %}<a href="{{ url_for('voucher_view', vid=inv.voucher_id) }}">{{ inv.voucher_number }}</a>{% else %}—{% endif %}</div>
+<div style="grid-column: span 3"><label>شرح</label>{{ inv.description }}</div></div></div>
+<div class="panel table-wrap"><table><thead><tr><th>#</th><th>کد</th><th>کالا</th><th class="num">مقدار</th><th>واحد</th><th class="num">فی</th><th class="num">تخفیف</th><th class="num">مبلغ</th><th class="num no-print">معادل ریالی</th>
+<th class="num no-print">{{ 'بهای تمام شده' if inv.kind=='sale' else 'بهای تمام شده (با هزینه جانبی)' }}</th>{% if inv.kind=='sale' %}<th class="num no-print">سود ناخالص</th>{% endif %}</tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.line_no }}</td><td class="num">{{ l.item_code }}</td><td>{{ l.item_name }}</td><td class="num">{{ l.qty|qty }}</td><td>{{ l.unit }}</td>
+<td class="num">{{ l.unit_price|amt(d) }}</td><td class="num">{{ l.discount|amtb(d) }}</td><td class="num">{{ l.net|amt(d) }}</td><td class="num no-print">{{ l.net_irr|amt }}</td>
+<td class="num no-print">{{ l.cost_total|amtb }}</td>{% if inv.kind=='sale' %}<td class="num no-print">{{ (l.net_irr - l.cost_total)|amt if inv.status=='posted' else '' }}</td>{% endif %}</tr>{% endfor %}
+</tbody><tfoot>
+<tr><td colspan="7">جمع کل</td><td class="num">{{ inv.subtotal|amt(d) }}</td><td colspan="3" class="no-print"></td></tr>
+<tr><td colspan="7">تخفیف</td><td class="num">{{ inv.discount|amt(d) }}</td><td colspan="3" class="no-print"></td></tr>
+<tr><td colspan="7">مالیات بر ارزش افزوده ({{ inv.vat_pct|dec_amt }}٪)</td><td class="num">{{ inv.vat_amount|amt(d) }}</td><td colspan="3" class="no-print"></td></tr>
+{% if inv.extra_cost %}<tr><td colspan="7">هزینه‌های جانبی خرید (ریال)</td><td class="num">{{ inv.extra_cost|amt }}</td><td colspan="3" class="no-print"></td></tr>{% endif %}
+<tr><td colspan="7">مبلغ قابل پرداخت</td><td class="num">{{ inv.total|amt(d) }} {{ cur.symbol }}</td><td class="num no-print">{{ inv.total_irr|amt }}</td><td colspan="2" class="no-print"></td></tr>
+</tfoot></table></div>
+{% endblock %}

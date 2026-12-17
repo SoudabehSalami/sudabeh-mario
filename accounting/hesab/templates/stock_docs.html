@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}اسناد انبار{% endblock %}
+{% block content %}
+<div class="top"><h1>اسناد انبار</h1><div class="actions">{% for k, v in kinds.items() %}<a class="btn {{ 'light' if not loop.first }}" href="{{ url_for('stock_doc_new', kind=k) }}">{{ v }}</a>{% endfor %}</div></div>
+<div class="panel table-wrap"><table><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>انبار</th><th>انبار مقصد</th><th class="num">مبلغ</th><th>سند حسابداری</th><th>وضعیت</th></tr></thead><tbody>
+{% for d in rows %}<tr><td><a href="{{ url_for('stock_doc_view', did=d.id) }}">{{ kinds[d.kind] }}</a></td><td>{{ d.number }}</td><td>{{ d.date|jdate }}</td><td>{{ d.wh_name }}</td><td>{{ d.to_wh_name or '' }}</td>
+<td class="num">{{ d.total|amtb if d.kind!='transfer' else '' }}</td><td>{% if d.voucher_id %}<a href="{{ url_for('voucher_view', vid=d.voucher_id) }}">{{ d.voucher_number }}</a>{% endif %}</td><td>{{ m.status_badge(d.status) }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">سندی ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

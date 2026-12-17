@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}کالاها{% endblock %}
+{% block content %}
+<div class="top"><h1>کالاها و کدینگ کالا</h1><a class="btn light" href="{{ url_for('excel_template', kind='items') }}">قالب اکسل کالا</a></div>
+<div class="panel"><h2>{{ 'ویرایش کالا ' ~ edit.code if edit else 'کالای جدید' }}</h2>
+<form method="post">{{ m.csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+<div class="grid g4">
+  <div><label>گروه کالا</label><select name="category_id" {% if not edit %}onchange="location.href='?category_id='+this.value"{% endif %}><option value="">— بدون گروه —</option>
+    {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if (edit and edit.category_id==c.id) or (not edit and request.args.get('category_id')|string==c.id|string) }}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+  <div><label>کد کالا</label><input name="code" class="num" required value="{{ edit.code if edit else suggested }}"></div>
+  <div><label>نام کالا</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+  <div><label>واحد</label><input name="unit" value="{{ edit.unit if edit else 'عدد' }}"></div>
+  <div><label>قیمت فروش (ریال) — خالی/صفر = بهای تمام شده + درصد سود</label><input name="sale_price" class="num money" value="{{ edit.sale_price|amtb if edit else '' }}"></div>
+  <div><label>درصد سود اختصاصی (خالی = درصد گروه)</label><input name="markup_pct" class="num" value="{{ edit.markup_pct|dec_amt if edit and edit.markup_pct is not none else '' }}"></div>
+  <div><label>بارکد</label><input name="barcode" value="{{ edit.barcode if edit else '' }}"></div>
+  <label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not edit or edit.is_active }}> فعال</label>
+</div><div class="actions" style="margin-top:12px"><button class="btn">ذخیره</button>{% if edit %}<a class="btn light" href="{{ url_for('items_page') }}">انصراف</a>{% endif %}</div></form></div>
+<div class="panel"><form class="filters" method="get"><div><label>جستجو (نام/کد/بارکد)</label><input name="q" value="{{ request.args.get('q','') }}"></div><button class="btn light">جستجو</button></form><br>
+<table><thead><tr><th>کد</th><th>نام</th><th>گروه</th><th>واحد</th><th class="num">قیمت فروش</th><th>وضعیت</th><th></th></tr></thead><tbody>
+{% for i in rows %}<tr><td class="num">{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.cat_name or '' }}</td><td>{{ i.unit }}</td><td class="num">{{ i.sale_price|amtb }}</td><td>{{ 'فعال' if i.is_active else 'غیرفعال' }}</td>
+<td class="actions"><a class="btn sm light" href="?edit={{ i.id }}">ویرایش</a><a class="btn sm light" href="{{ url_for('kardex_page', item_id=i.id) }}">کاردکس</a>
+<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ i.id }}"><button class="btn sm danger" name="action" value="delete" data-confirm="حذف کالا؟">حذف</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">کالایی تعریف نشده است.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

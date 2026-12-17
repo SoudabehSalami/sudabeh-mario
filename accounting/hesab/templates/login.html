@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ورود | حساب‌یار</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="login panel">
+  <h2>حساب‌یار — ورود</h2>
+  {% for cat, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div style="margin-bottom:10px"><label>نام کاربری</label><input name="username" autofocus required></div>
+    <div style="margin-bottom:14px"><label>رمز عبور</label><input type="password" name="password" required></div>
+    <button class="btn" style="width:100%">ورود</button>
+  </form>
+</div></body></html>

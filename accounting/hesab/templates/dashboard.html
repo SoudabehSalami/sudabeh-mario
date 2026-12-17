@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}داشبورد{% endblock %}
+{% block content %}
+<div class="top"><h1>داشبورد</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('voucher_new') }}">سند جدید</a>
+    <a class="btn" href="{{ url_for('invoice_new', kind='sale') }}">فاکتور فروش</a>
+    <a class="btn light" href="{{ url_for('invoice_new', kind='purchase') }}">فاکتور خرید</a>
+    <a class="btn light" href="{{ url_for('excel_page') }}">ورود از اکسل</a>
+  </div>
+</div>
+<div class="cards">
+  <div class="card"><div class="k">موجودی نقد و بانک (ریال)</div><div class="v">{{ d.cash|amt }}</div></div>
+  <div class="card"><div class="k">حساب‌ها و اسناد دریافتنی</div><div class="v">{{ d.ar|amt }}</div></div>
+  <div class="card"><div class="k">حساب‌ها و اسناد پرداختنی</div><div class="v">{{ d.ap|amt }}</div></div>
+  <div class="card"><div class="k">موجودی کالا (دفتری)</div><div class="v">{{ d.inventory|amt }}</div></div>
+  <div class="card"><div class="k">فروش (کل دوره)</div><div class="v">{{ d.sales|amt }}</div></div>
+</div>
+<div class="cards">
+  <div class="card"><div class="k">تعداد اسناد</div><div class="v">{{ d.counts.vouchers }}</div></div>
+  <div class="card"><div class="k">اسناد پیش‌نویس</div><div class="v"><a href="{{ url_for('vouchers_page', status='draft') }}">{{ d.counts.drafts }}</a></div></div>
+  <div class="card"><div class="k">کالاها</div><div class="v">{{ d.counts.item_count }}</div></div>
+  <div class="card"><div class="k">اموال</div><div class="v">{{ d.counts.assets }}</div></div>
+  <div class="card"><div class="k">ردیف‌های باز بانک</div><div class="v"><a href="{{ url_for('bank_page') }}">{{ d.counts.pending_bank }}</a></div></div>
+</div>
+<div class="panel"><h2>آخرین اسناد</h2>
+<table><thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>منبع</th><th class="num">مبلغ</th><th>وضعیت</th></tr></thead><tbody>
+{% for v in recent %}<tr><td><a href="{{ url_for('voucher_view', vid=v.id) }}">{{ v.number }}</a></td><td>{{ v.date|jdate }}</td>
+<td>{{ v.description }}</td><td>{{ sources.get(v.source, v.source) }}</td><td class="num">{{ v.total|amt }}</td><td>{{ m.status_badge(v.status) }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">هنوز سندی ثبت نشده است.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

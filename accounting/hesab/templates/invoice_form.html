@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}فاکتور {{ kinds[kind] }}{% endblock %}
+{% block content %}
+<div class="top"><h1>{{ ('ویرایش ' if inv else '') ~ 'فاکتور ' ~ kinds[kind] }}</h1></div>
+<form method="post">{{ m.csrf() }}
+<div class="panel"><div class="grid g4">
+  <div><label>شماره فاکتور</label><input name="number" class="num" value="{{ form.get('number','') }}"></div>
+  <div><label>تاریخ</label><input name="date" required value="{{ form.get('date','') }}"></div>
+  <div><label>{{ 'مشتری' if kind=='sale' else 'فروشنده' }} (تفصیلی)</label><select name="party_id" required>{{ m.taf_options(tafsilis, form.get('party_id'), '— انتخاب —') }}</select></div>
+  <div><label>انبار</label><select name="warehouse_id">{% for w in warehouses %}<option value="{{ w.id }}" {{ 'selected' if form.get('warehouse_id')|string==w.id|string }}>{{ w.code }} - {{ w.name }}</option>{% endfor %}</select></div>
+  <div><label>ارز فاکتور</label><select name="currency" id="cur">{% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if form.get('currency','IRR')==c.code }}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+  <div><label>نرخ ارز (خالی = نرخ ثبت‌شده در تاریخ فاکتور)</label><input name="fx_rate" id="rate" class="num money" value="{{ form.get('fx_rate','') }}"></div>
+  <div><label>درصد مالیات بر ارزش افزوده</label><input name="vat_pct" id="vat" class="num" value="{{ form.get('vat_pct', default_vat) }}"></div>
+  <div><label>شرح</label><input name="description" value="{{ form.get('description','') }}"></div>
+  {% if kind == 'purchase' %}
+  <div><label>هزینه‌های جانبی خرید (ریال) — به بهای کالا اضافه می‌شود</label><input name="extra_cost" class="num money" value="{{ form.get('extra_cost','') }}"></div>
+  <div><label>حساب مقابل هزینه جانبی</label><select name="extra_cost_account_id">{{ m.acc_options(posting_accounts, form.get('extra_cost_account_id')) }}</select></div>
+  <div><label>تفصیلی هزینه جانبی</label><select name="extra_cost_tafsili_id">{{ m.taf_options(tafsilis, form.get('extra_cost_tafsili_id')) }}</select></div>
+  {% endif %}
+</div></div>
+<div class="panel table-wrap"><table class="lines"><thead><tr><th>کالا</th><th style="width:120px">مقدار</th><th style="width:170px">فی (به ارز فاکتور)</th><th style="width:150px">تخفیف</th><th class="num" style="width:160px">مبلغ</th><th></th></tr></thead>
+<tbody id="ilines">{% for ln in lines %}<tr>
+<td><select name="item_id[]" class="item"><option value="">— کالا —</option>{% for i in items %}<option value="{{ i.id }}" data-price="{{ prices.get(i.id, '') }}" {{ 'selected' if ln.get('item_id')|string==i.id|string }}>{{ i.code }} - {{ i.name }} ({{ i.unit }})</option>{% endfor %}</select></td>
+<td><input name="qty[]" class="num" value="{{ ln.get('qty','') }}"></td>
+<td><input name="unit_price[]" class="num money" value="{{ ln.get('unit_price','') }}"></td>
+<td><input name="discount[]" class="num money" value="{{ ln.get('discount','') }}"></td>
+<td class="num lt">0</td><td><button type="button" class="btn sm danger" data-del-row>×</button></td></tr>{% endfor %}</tbody></table>
+<div class="actions" style="margin-top:8px"><button type="button" class="btn light sm" data-add-row="#ilines">+ ردیف</button></div>
+<div class="totals"><span>جمع: <span id="sub">0</span></span><span>مالیات: <span id="tvat">0</span></span><span>قابل پرداخت: <span id="tot">0</span></span><span class="muted" id="totirr"></span></div>
+{% if kind=='sale' %}<p class="muted">با انتخاب کالا، فی بر اساس قیمت فروش کالا (یا بهای تمام شده + درصد سود) پیشنهاد می‌شود.</p>{% endif %}
+</div>
+<div class="actions"><button class="btn light" name="action" value="save">ذخیره پیش‌نویس</button>
+<button class="btn ok" name="action" value="post">ذخیره و قطعی (اثر روی انبار و صدور سند)</button>
+<a class="btn light" href="{{ url_for('invoices_page', kind=kind) }}">انصراف</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+const isSale = {{ 'true' if kind=='sale' else 'false' }};
+function dec(){ return document.getElementById('cur').value === 'IRR' ? 0 : 2; }
+function itot(){
+  let sub=0; const d=dec(), f=Math.pow(10,d);
+  document.querySelectorAll('#ilines tr').forEach(tr=>{
+    const q=hesab.num(tr.querySelector('[name="qty[]"]').value), p=hesab.num(tr.querySelector('[name="unit_price[]"]').value),
+          di=hesab.num(tr.querySelector('[name="discount[]"]').value);
+    const n=Math.round(q*p*f)/f - di; sub+=n; tr.querySelector('.lt').textContent=hesab.fmt(n,d);
+  });
+  const vat=Math.round(sub*hesab.num(document.getElementById('vat').value)/100*f)/f;
+  document.getElementById('sub').textContent=hesab.fmt(sub,d);
+  document.getElementById('tvat').textContent=hesab.fmt(vat,d);
+  document.getElementById('tot').textContent=hesab.fmt(sub+vat,d);
+  const r=hesab.num(document.getElementById('rate').value);
+  document.getElementById('totirr').textContent = d && r ? ('معادل ریالی: '+hesab.fmt(Math.round((sub+vat)*r))) : '';
+}
+document.addEventListener('change', e=>{
+  if (isSale && e.target.matches('select.item')) {
+    const opt=e.target.selectedOptions[0], tr=e.target.closest('tr'), pi=tr.querySelector('[name="unit_price[]"]');
+    let p=hesab.num(opt.dataset.price);
+    if (p && !pi.value) {
+      if (dec()) { const r=hesab.num(document.getElementById('rate').value); if (!r) return; p=(p/r).toFixed(2); }
+      pi.value=hesab.fmt(Number(p), dec());
+    }
+  }
+  itot();
+});
+document.addEventListener('input', itot); document.addEventListener('lines-changed', itot); itot();
+</script>{% endblock %}

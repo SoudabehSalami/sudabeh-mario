@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}{{ kinds[kind] }}{% endblock %}
+{% block content %}
+<div class="top"><h1>{{ kinds[kind] }}</h1></div>
+<form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="{{ kind }}">
+<div class="panel"><div class="grid g4">
+  <div><label>تاریخ</label><input name="date" required value="{{ form.get('date','') }}"></div>
+  <div><label>{{ 'انبار مبدأ' if kind=='transfer' else 'انبار' }}</label><select name="warehouse_id">{% for w in warehouses %}<option value="{{ w.id }}" {{ 'selected' if form.get('warehouse_id')|string==w.id|string }}>{{ w.code }} - {{ w.name }}</option>{% endfor %}</select></div>
+  {% if kind == 'transfer' %}
+  <div><label>انبار مقصد</label><select name="to_warehouse_id"><option value="">—</option>{% for w in warehouses %}<option value="{{ w.id }}" {{ 'selected' if form.get('to_warehouse_id')|string==w.id|string }}>{{ w.code }} - {{ w.name }}</option>{% endfor %}</select></div>
+  {% else %}
+  <div><label>حساب مقابل (خالی = پیش‌فرض تنظیمات)</label><select name="counter_account_id">{{ m.acc_options(posting_accounts, form.get('counter_account_id'), '— پیش‌فرض —') }}</select></div>
+  <div><label>تفصیلی حساب مقابل</label><select name="counter_tafsili_id">{{ m.taf_options(tafsilis, form.get('counter_tafsili_id')) }}</select></div>
+  {% endif %}
+  <div style="grid-column: span 4"><label>شرح</label><input name="description" value="{{ form.get('description','') }}"></div>
+</div></div>
+<div class="panel"><table class="lines"><thead><tr><th>کالا</th><th style="width:150px">مقدار</th>{% if kind in ('opening','adjust_in') %}<th style="width:180px">بهای واحد (ریال)</th>{% endif %}<th></th></tr></thead>
+<tbody id="slines">{% for ln in lines %}<tr>
+<td><select name="item_id[]"><option value="">— کالا —</option>{% for i in items %}<option value="{{ i.id }}" {{ 'selected' if ln.get('item_id')|string==i.id|string }}>{{ i.code }} - {{ i.name }} ({{ i.unit }})</option>{% endfor %}</select></td>
+<td><input name="qty[]" class="num" value="{{ ln.get('qty','') }}"></td>
+{% if kind in ('opening','adjust_in') %}<td><input name="unit_cost[]" class="num money" value="{{ ln.get('unit_cost','') }}"></td>{% endif %}
+<td><button type="button" class="btn sm danger" data-del-row>×</button></td></tr>{% endfor %}</tbody></table>
+<div class="actions" style="margin-top:8px"><button type="button" class="btn light sm" data-add-row="#slines">+ ردیف</button></div>
+{% if kind in ('adjust_out','transfer') %}<p class="muted">بهای خروج به‌صورت خودکار با روش میانگین موزون محاسبه می‌شود.</p>{% endif %}
+</div>
+<div class="actions"><button class="btn ok">ثبت سند انبار</button><a class="btn light" href="{{ url_for('stock_docs_page') }}">انصراف</a></div>
+</form>
+{% endblock %}

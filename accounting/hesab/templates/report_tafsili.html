@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}مانده تفصیلی‌ها{% endblock %}
+{% block content %}
+<div class="top"><h1>مانده حساب‌های تفصیلی</h1>{{ m.export_link() }}</div>
+<div class="panel"><form class="filters" method="get">
+<div style="min-width:240px"><label>محدود به حساب</label><select name="account_id"><option value="">همه حساب‌ها</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if account_id==a.id }}>{{ '— ' * (a.level-1) }}{{ a.code }} - {{ a.name }}</option>{% endfor %}</select></div>
+<div><label>نوع</label><select name="kind"><option value="">همه</option>{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind==k }}>{{ v }}</option>{% endfor %}</select></div>
+{{ m.date_filters() }}<button class="btn">نمایش</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>کد</th><th>نام</th><th>نوع</th><th class="num">مانده ابتدا</th><th class="num">گردش بدهکار</th><th class="num">گردش بستانکار</th><th class="num">مانده</th><th>تشخیص</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="num"><a href="{{ url_for('report_ledger', tafsili_id=r.id, account_id=account_id or '') }}">{{ r.code }}</a></td><td>{{ r.name }}</td><td>{{ kinds[r.kind] }}</td>
+<td class="num">{{ r.opening|amt }}</td><td class="num dr">{{ r.dr|amtb }}</td><td class="num cr">{{ r.cr|amtb }}</td><td class="num">{{ r.closing|amt }}</td><td>{{ 'بد' if r.closing > 0 else ('بس' if r.closing < 0 else '—') }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">گردشی نیست.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

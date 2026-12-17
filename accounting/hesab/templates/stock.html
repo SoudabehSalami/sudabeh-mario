@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}موجودی کالا{% endblock %}
+{% block content %}
+<div class="top"><h1>موجودی کالا (به بهای میانگین موزون)</h1>
+<div class="actions"><a class="btn" href="{{ url_for('stock_doc_new', kind='opening') }}">موجودی اول دوره</a>{{ m.export_link() }}</div></div>
+<div class="panel"><form class="filters" method="get">
+<div><label>انبار</label><select name="warehouse_id"><option value="">همه</option>{% for w in whs %}<option value="{{ w.id }}" {{ 'selected' if request.args.get('warehouse_id')|string==w.id|string }}>{{ w.name }}</option>{% endfor %}</select></div>
+<div><label>تا تاریخ</label><input name="as_of" value="{{ request.args.get('as_of','') }}" placeholder="امروز"></div><button class="btn light">نمایش</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>کد</th><th>کالا</th><th>گروه</th><th>انبار</th><th class="num">مقدار</th><th>واحد</th><th class="num">بهای واحد</th><th class="num">ارزش (ریال)</th><th></th></tr></thead><tbody>
+{% set whn = {} %}{% for w in whs %}{% set _ = whn.update({w.id: w.name}) %}{% endfor %}
+{% for r in rows %}<tr><td class="num">{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.cat_name or '' }}</td><td>{{ whn.get(r.warehouse_id, '') }}</td>
+<td class="num">{{ r.qty|qty }}</td><td>{{ r.unit }}</td><td class="num">{{ r.avg_cost|money if r.avg_cost is not none else '' }}</td><td class="num">{{ r.value|amt }}</td>
+<td><a class="btn sm light" href="{{ url_for('kardex_page', item_id=r.id) }}">کاردکس</a></td></tr>
+{% else %}<tr><td colspan="9" class="muted">موجودی وجود ندارد.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="7">جمع ارزش موجودی</td><td class="num">{{ total|amt }}</td><td></td></tr></tfoot></table></div>
+{% endblock %}

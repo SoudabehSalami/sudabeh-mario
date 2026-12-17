@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}سود ناخالص{% endblock %}
+{% block content %}
+<div class="top"><h1>سود ناخالص فروش {{ '(به تفکیک کالا)' if by_item else '(به تفکیک فاکتور)' }}</h1>{{ m.export_link() }}</div>
+<div class="panel"><form class="filters" method="get"><div><label>نمایش</label><select name="by"><option value="">به تفکیک فاکتور</option><option value="item" {{ 'selected' if by_item }}>به تفکیک کالا</option></select></div>{{ m.date_filters(false) }}<button class="btn">نمایش</button></form></div>
+{% set ns = namespace(rev=0, cogs=0) %}
+<div class="panel table-wrap"><table><thead><tr>{% if by_item %}<th>کد</th><th>کالا</th><th class="num">مقدار</th>{% else %}<th>شماره</th><th>تاریخ</th><th>مشتری</th>{% endif %}<th class="num">فروش خالص (ریال)</th><th class="num">بهای تمام شده</th><th class="num">سود ناخالص</th><th class="num">درصد</th></tr></thead><tbody>
+{% for r in rows %}{% set ns.rev = ns.rev + r.revenue %}{% set ns.cogs = ns.cogs + r.cogs %}<tr>
+{% if by_item %}<td class="num">{{ r.code }}</td><td>{{ r.name }}</td><td class="num">{{ r.qty|qty }}</td>{% else %}<td><a href="{{ url_for('invoice_view', iid=r.id) }}">{{ r.number }}</a></td><td>{{ r.date|jdate }}</td><td>{{ r.party_name }}</td>{% endif %}
+<td class="num">{{ r.revenue|amt }}</td><td class="num">{{ r.cogs|amt }}</td><td class="num">{{ (r.revenue - r.cogs)|amt }}</td><td class="num">{{ '%.1f'|format((r.revenue - r.cogs) * 100 / r.revenue) if r.revenue else '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">فروشی ثبت نشده است.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="3">جمع</td><td class="num">{{ ns.rev|amt }}</td><td class="num">{{ ns.cogs|amt }}</td><td class="num">{{ (ns.rev - ns.cogs)|amt }}</td><td class="num">{{ '%.1f'|format((ns.rev - ns.cogs) * 100 / ns.rev) if ns.rev else '' }}</td></tr></tfoot></table></div>
+{% endblock %}

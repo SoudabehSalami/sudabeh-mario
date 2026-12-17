@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}استهلاک{% endblock %}
+{% block content %}
+<div class="top"><h1>محاسبه و ثبت استهلاک ماهانه</h1></div>
+<div class="panel"><form class="filters" method="get"><div><label>سال</label><input name="year" class="num" value="{{ y }}"></div><div><label>ماه</label><input name="month" class="num" value="{{ mo }}"></div><button class="btn light">پیش‌نمایش</button></form></div>
+<div class="panel"><h2>پیش‌نمایش استهلاک ماه {{ mo }}/{{ y }}</h2>
+<table><thead><tr><th>کد</th><th>دارایی</th><th>روش</th><th class="num">انباشته قبلی</th><th class="num">استهلاک ماه</th></tr></thead><tbody>
+{% for p in preview %}<tr><td class="num">{{ p.asset.code }}</td><td>{{ p.asset.name }}</td><td>{{ p.asset.method }}</td><td class="num">{{ p.accum_before|amt }}</td><td class="num">{{ p.amount|amt }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">دارایی مشمول استهلاک (ثبت‌نشده) برای این ماه نیست.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="4">جمع</td><td class="num">{{ total|amt }}</td></tr></tfoot></table>
+{% if preview %}<form method="post" style="margin-top:10px">{{ m.csrf() }}<input type="hidden" name="year" value="{{ y }}"><input type="hidden" name="month" value="{{ mo }}"><button class="btn ok" data-confirm="استهلاک ثبت و سند صادر شود؟">ثبت استهلاک و صدور سند</button></form>{% endif %}</div>
+<div class="panel"><h2>استهلاک‌های ثبت‌شده</h2><table><thead><tr><th>ماه</th><th class="num">مبلغ</th><th>سند</th><th></th></tr></thead><tbody>
+{% for r in runs %}<tr><td>{{ r.jmonth }}/{{ r.jyear }}</td><td class="num">{{ r.total|amt }}</td><td>{% if r.voucher_id %}<a href="{{ url_for('voucher_view', vid=r.voucher_id) }}">{{ r.number }}</a>{% endif %}</td>
+<td>{% if loop.first %}<form method="post">{{ m.csrf() }}<input type="hidden" name="run_id" value="{{ r.id }}"><button class="btn sm danger" name="action" value="delete" data-confirm="ثبت استهلاک و سند آن حذف شود؟">حذف</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">ندارد</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

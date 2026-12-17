@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}تنظیمات{% endblock %}
+{% block content %}
+<div class="top"><h1>تنظیمات</h1></div>
+{% set labels = {'acc_ar':'حساب دریافتنی (مشتریان)','acc_ap':'حساب پرداختنی (فروشندگان)','acc_sales':'فروش','acc_vat_out':'مالیات ارزش افزوده فروش','acc_vat_in':'مالیات ارزش افزوده خرید','acc_inventory':'موجودی کالا','acc_cogs':'بهای تمام شده کالای فروش رفته','acc_inv_adjust':'کسری و اضافی انبار','acc_opening':'حساب مقابل موجودی اول دوره'} %}
+<form method="post" class="panel">{{ m.csrf() }}
+<h2>عمومی</h2>
+<div class="grid g4">
+  <div><label>نام شرکت</label><input name="company_name" value="{{ values.company_name }}"></div>
+  <div><label>درصد پیش‌فرض مالیات بر ارزش افزوده</label><input name="vat_pct" class="num" value="{{ values.vat_pct }}"></div>
+  <div><label>گرد کردن قیمت پیشنهادی فروش (ریال)</label><input name="price_rounding" class="num" value="{{ values.price_rounding }}"></div>
+  <div><label>تاریخ قفل دوره (ثبت تا این تاریخ ممنوع)</label><input name="lock_date" value="{{ values.lock_date }}" placeholder="مثلاً 1404/12/29"></div>
+</div>
+<h2 style="margin-top:16px">حساب‌های پیش‌فرض (کد حساب معین)</h2>
+<div class="grid g3">
+{% for k, lab in labels.items() %}
+  <div><label>{{ lab }}</label><select name="{{ k }}">{% for a in accounts %}<option value="{{ a.code }}" {{ 'selected' if values[k]==a.code }}>{{ a.code }} - {{ a.name }}</option>{% endfor %}</select></div>
+{% endfor %}
+</div>
+<div class="actions" style="margin-top:12px"><button class="btn">ذخیره تنظیمات</button></div>
+</form>
+<div class="panel"><h2>کاربران</h2>
+<table><thead><tr><th>نام کاربری</th><th>نام</th><th>وضعیت</th><th>تغییر رمز</th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ 'فعال' if u.is_active else 'غیرفعال' }}</td>
+<td><form method="post" action="{{ url_for('users_save') }}" class="actions">{{ m.csrf() }}<input type="hidden" name="id" value="{{ u.id }}">
+<input type="password" name="password" placeholder="رمز جدید" style="width:160px"><button class="btn sm light">ذخیره رمز</button>
+<button class="btn sm danger" name="toggle" value="1">فعال/غیرفعال</button></form></td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="{{ url_for('users_save') }}" style="margin-top:12px">{{ m.csrf() }}<div class="grid g4">
+<div><label>نام کاربری جدید</label><input name="username"></div><div><label>نام کامل</label><input name="full_name"></div>
+<div><label>رمز عبور</label><input type="password" name="password"></div><div style="padding-top:20px"><button class="btn light">افزودن کاربر</button></div></div></form>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}سند {{ v.number }}{% endblock %}
+{% block content %}
+<div class="top"><h1>سند حسابداری شماره {{ v.number }} {{ m.status_badge(v.status) }}</h1>
+<div class="actions no-print">
+  {% if v.status == 'draft' and not system %}
+    <a class="btn" href="{{ url_for('voucher_edit', vid=v.id) }}">ویرایش</a>
+    <form method="post" action="{{ url_for('voucher_action', vid=v.id) }}">{{ m.csrf() }}<button class="btn ok" name="action" value="post">قطعی کردن</button></form>
+    <form method="post" action="{{ url_for('voucher_action', vid=v.id) }}">{{ m.csrf() }}<button class="btn danger" name="action" value="delete" data-confirm="سند حذف شود؟">حذف</button></form>
+  {% elif v.status == 'posted' and not system and not rev %}
+    <form method="post" action="{{ url_for('voucher_action', vid=v.id) }}" class="actions">{{ m.csrf() }}
+      <input name="date" placeholder="تاریخ برگشت (اختیاری)" style="width:170px">
+      <button class="btn danger" name="action" value="reverse" data-confirm="سند برگشتی صادر شود؟">صدور سند برگشتی</button></form>
+  {% endif %}
+  <button class="btn light" onclick="print()">چاپ</button>
+</div></div>
+<div class="panel">
+  <div class="grid g4">
+    <div><label>تاریخ</label>{{ v.date|jdate }}</div>
+    <div><label>منبع</label>{{ sources.get(v.source, v.source) }}{% if system %} (خودکار){% endif %}</div>
+    <div><label>شرح</label>{{ v.description }}</div>
+    <div><label>ارتباط</label>
+      {% if rev %}برگشت خورده با سند <a href="{{ url_for('voucher_view', vid=rev.id) }}">{{ rev.number }}</a>{% endif %}
+      {% if orig %}برگشت سند <a href="{{ url_for('voucher_view', vid=orig.id) }}">{{ orig.number }}</a>{% endif %}
+      {% if v.source in ('sale','purchase') %}<a href="{{ url_for('invoice_view', iid=v.source_id) }}">مشاهده فاکتور</a>{% endif %}
+      {% if v.source == 'stock' %}<a href="{{ url_for('stock_doc_view', did=v.source_id) }}">مشاهده سند انبار</a>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="panel table-wrap"><table><thead><tr><th>#</th><th>کد حساب</th><th>نام حساب</th><th>تفصیلی</th><th>شرح</th><th>ارز</th><th class="num">مبلغ ارزی</th><th class="num">نرخ</th><th class="num">بدهکار</th><th class="num">بستانکار</th></tr></thead><tbody>
+{% set ns = namespace(dr=0, cr=0) %}
+{% for l in lines %}{% set ns.dr = ns.dr + l.debit %}{% set ns.cr = ns.cr + l.credit %}
+<tr><td>{{ l.line_no }}</td><td class="num">{{ l.acc_code }}</td><td>{{ l.acc_name }}</td><td>{{ l.taf_name or '' }}</td><td>{{ l.description }}</td>
+<td>{{ l.currency }}</td><td class="num">{{ l.fx_amount|amtb(2) }}</td><td class="num">{{ l.fx_rate|rate }}</td>
+<td class="num dr">{{ l.debit|amtb }}</td><td class="num cr">{{ l.credit|amtb }}</td></tr>
+{% endfor %}</tbody>
+<tfoot><tr><td colspan="8">جمع</td><td class="num">{{ ns.dr|amt }}</td><td class="num">{{ ns.cr|amt }}</td></tr></tfoot></table></div>
+{% endblock %}

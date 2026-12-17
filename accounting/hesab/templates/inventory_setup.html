@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}گروه کالا و انبارها{% endblock %}
+{% block content %}
+<div class="top"><h1>گروه‌های کالا و انبارها</h1></div>
+<div class="grid g2">
+<div class="panel"><h2>{{ 'ویرایش گروه' if edit_cat else 'گروه کالای جدید' }}</h2>
+<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="category">{% if edit_cat %}<input type="hidden" name="id" value="{{ edit_cat.id }}">{% endif %}
+<div class="grid g2">
+<div><label>گروه والد</label><select name="parent_id"><option value="">—</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if edit_cat and edit_cat.parent_id==c.id }}>{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+<div><label>کد گروه (پیشوند کد کالا)</label><input name="code" class="num" required value="{{ edit_cat.code if edit_cat else '' }}"></div>
+<div><label>نام گروه</label><input name="name" required value="{{ edit_cat.name if edit_cat else '' }}"></div>
+<div><label>درصد سود پیش‌فرض قیمت‌گذاری</label><input name="markup_pct" class="num" value="{{ edit_cat.markup_pct|dec_amt if edit_cat else '0' }}"></div>
+</div><div class="actions" style="margin-top:10px"><button class="btn">ذخیره گروه</button></div></form>
+<table style="margin-top:12px"><thead><tr><th>کد</th><th>نام</th><th>والد</th><th class="num">درصد سود</th><th></th></tr></thead><tbody>
+{% for c in cats %}<tr><td class="num">{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.parent_code or '' }}</td><td class="num">{{ c.markup_pct|dec_amt }}٪</td><td><a class="btn sm light" href="?cat={{ c.id }}">ویرایش</a> <a class="btn sm light" href="{{ url_for('items_page', category_id=c.id) }}">+ کالا</a></td></tr>{% endfor %}
+</tbody></table></div>
+<div class="panel"><h2>{{ 'ویرایش انبار' if edit_wh else 'انبار جدید' }}</h2>
+<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="warehouse">{% if edit_wh %}<input type="hidden" name="id" value="{{ edit_wh.id }}">{% endif %}
+<div class="grid g3"><div><label>کد</label><input name="code" class="num" required value="{{ edit_wh.code if edit_wh else '' }}"></div>
+<div><label>نام</label><input name="name" required value="{{ edit_wh.name if edit_wh else '' }}"></div>
+<label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not edit_wh or edit_wh.is_active }}> فعال</label></div>
+<div class="actions" style="margin-top:10px"><button class="btn">ذخیره انبار</button></div></form>
+<table style="margin-top:12px"><thead><tr><th>کد</th><th>نام</th><th>وضعیت</th><th></th></tr></thead><tbody>
+{% for w in whs %}<tr><td class="num">{{ w.code }}</td><td>{{ w.name }}</td><td>{{ 'فعال' if w.is_active else 'غیرفعال' }}</td><td><a class="btn sm light" href="?wh={{ w.id }}">ویرایش</a></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}کدینگ حساب‌ها{% endblock %}
+{% block content %}
+<div class="top"><h1>کدینگ حسابداری (گروه / کل / معین)</h1>
+  <a class="btn light" href="{{ url_for('excel_template', kind='accounts') }}">قالب اکسل کدینگ</a></div>
+<div class="panel">
+  <h2>{{ 'ویرایش حساب ' ~ edit.code if edit else 'تعریف حساب جدید' }}</h2>
+  <form method="post">{{ m.csrf() }}
+    {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="grid g5">
+      <div><label>حساب والد (خالی = گروه)</label>
+        <select name="parent_id" onchange="location.href='?parent='+this.value" {{ 'disabled' if edit }}>
+          <option value="">— حساب گروه (سطح ۱) —</option>
+          {% for a in tree if a.level < 3 %}
+          <option value="{{ a.id }}" {{ 'selected' if (edit and edit.parent_id==a.id) or (not edit and parent==a.id) }}>{{ a.code }} - {{ a.name }} ({{ levels[a.level] }})</option>
+          {% endfor %}
+        </select>
+        {% if edit %}<input type="hidden" name="parent_id" value="{{ edit.parent_id or '' }}">{% endif %}
+      </div>
+      <div><label>کد حساب</label><input name="code" class="num" required value="{{ edit.code if edit else suggested }}"></div>
+      <div><label>نام حساب</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+      <div><label>نوع (فقط برای گروه)</label><select name="type">
+        <option value="">— از والد —</option>
+        {% for k, v in types.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.type==k and edit.level==1 }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>ماهیت</label><select name="nature">
+        {% for k, v in natures.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.nature==k }}>{{ v }}</option>{% endfor %}</select></div>
+      <label class="check"><input type="checkbox" name="needs_tafsili" value="1" {{ 'checked' if edit and edit.needs_tafsili }}> تفصیلی الزامی (برای معین)</label>
+      <label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not edit or edit.is_active }}> فعال</label>
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn">ذخیره</button>
+      {% if edit %}<a class="btn light" href="{{ url_for('accounts_page') }}">انصراف</a>{% endif %}</div>
+  </form>
+</div>
+<div class="panel table-wrap">
+<table><thead><tr><th>کد</th><th>نام حساب</th><th>سطح</th><th>نوع</th><th>ماهیت</th><th>تفصیلی</th><th>وضعیت</th><th></th></tr></thead><tbody>
+{% for a in tree %}
+<tr class="lvl{{ a.level }}"><td class="num">{{ a.code }}</td><td>{{ a.name }}</td><td>{{ levels[a.level] }}</td><td>{{ types[a.type] }}</td>
+<td>{{ natures[a.nature] }}</td><td>{{ '✓' if a.needs_tafsili }}</td><td>{{ 'فعال' if a.is_active else 'غیرفعال' }}</td>
+<td class="actions">
+  <a class="btn sm light" href="?edit={{ a.id }}">ویرایش</a>
+  {% if a.level < 3 %}<a class="btn sm light" href="?parent={{ a.id }}">+ زیرحساب</a>{% endif %}
+  {% if a.level == 3 %}<a class="btn sm light" href="{{ url_for('report_ledger', account_id=a.id) }}">گردش</a>{% endif %}
+  <form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ a.id }}">
+    <button class="btn sm danger" name="action" value="delete" data-confirm="حذف حساب {{ a.code }}؟">حذف</button></form>
+</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

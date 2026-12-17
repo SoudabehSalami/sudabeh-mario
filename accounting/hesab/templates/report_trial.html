@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}تراز آزمایشی{% endblock %}
+{% block content %}
+<div class="top"><h1>تراز آزمایشی شش‌ستونی — سطح {{ levels[level] }}</h1>{{ m.export_link() }}</div>
+<div class="panel"><form class="filters" method="get"><div><label>سطح</label><select name="level">{% for k, v in levels.items() %}<option value="{{ k }}" {{ 'selected' if level==k }}>{{ v }}</option>{% endfor %}</select></div>
+{{ m.date_filters() }}<button class="btn">نمایش</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th rowspan="2">کد</th><th rowspan="2">نام حساب</th><th colspan="2" style="text-align:center">مانده ابتدای دوره</th><th colspan="2" style="text-align:center">گردش دوره</th><th colspan="2" style="text-align:center">مانده پایان دوره</th></tr>
+<tr><th class="num">بدهکار</th><th class="num">بستانکار</th><th class="num">بدهکار</th><th class="num">بستانکار</th><th class="num">بدهکار</th><th class="num">بستانکار</th></tr></thead><tbody>
+{% for r in data.rows %}<tr><td class="num"><a href="{{ url_for('report_ledger', account_id=r.id, **{'from': request.args.get('from',''), 'to': request.args.get('to','')}) }}">{{ r.code }}</a></td><td>{{ r.name }}</td>
+<td class="num">{{ r.opening_dr|amtb }}</td><td class="num">{{ r.opening_cr|amtb }}</td><td class="num dr">{{ r.dr|amtb }}</td><td class="num cr">{{ r.cr|amtb }}</td><td class="num">{{ r.closing_dr|amtb }}</td><td class="num">{{ r.closing_cr|amtb }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">گردشی نیست.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="2">جمع</td>{% for k in ('opening_dr','opening_cr','dr','cr','closing_dr','closing_cr') %}<td class="num">{{ data.totals[k]|amt }}</td>{% endfor %}</tr></tfoot></table>
+{% if data.totals.dr != data.totals.cr %}<div class="flash error">هشدار: جمع گردش بدهکار و بستانکار برابر نیست.</div>{% endif %}</div>
+{% endblock %}

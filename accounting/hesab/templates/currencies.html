@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}ارزها{% endblock %}
+{% block content %}
+<div class="top"><h1>ارزها و نرخ تسعیر</h1><a class="btn light" href="{{ url_for('excel_template', kind='rates') }}">قالب اکسل نرخ‌ها</a></div>
+<div class="grid g2">
+<div class="panel"><h2>ثبت نرخ ارز (ریال به ازای یک واحد)</h2>
+<form method="post">{{ m.csrf() }}<div class="grid g3">
+  <div><label>ارز</label><select name="currency">{% for c in currencies if not c.is_base %}<option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+  <div><label>تاریخ</label><input name="date" required placeholder="1405/09/26"></div>
+  <div><label>نرخ (ریال)</label><input name="rate" class="num money" required></div>
+</div><div class="actions" style="margin-top:10px"><button class="btn" name="action" value="rate">ثبت نرخ</button></div></form>
+<h2 style="margin-top:18px">ارزها</h2>
+<table><thead><tr><th>کد</th><th>نام</th><th>نماد</th><th>اعشار</th><th class="num">آخرین نرخ</th></tr></thead><tbody>
+{% for c in currencies %}<tr><td>{{ c.code }}</td><td>{{ c.name }}{% if c.is_base %} <span class="badge">ارز پایه</span>{% endif %}</td><td>{{ c.symbol }}</td><td>{{ c.decimals }}</td><td class="num">{{ '' if c.is_base else latest[c.code]|rate }}</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" style="margin-top:12px">{{ m.csrf() }}<div class="grid g4">
+  <div><label>کد ارز جدید</label><input name="code" maxlength="3" placeholder="GBP"></div><div><label>نام</label><input name="name"></div>
+  <div><label>نماد</label><input name="symbol"></div><div><label>اعشار</label><select name="decimals"><option>2</option><option>0</option></select></div>
+</div><div class="actions" style="margin-top:10px"><button class="btn light" name="action" value="currency">افزودن/ویرایش ارز</button></div></form>
+</div>
+<div class="panel"><h2>تاریخچه نرخ‌ها</h2>
+<form class="filters" method="get"><div><label>ارز</label><select name="currency" onchange="this.form.submit()"><option value="">همه</option>{% for c in currencies if not c.is_base %}<option {{ 'selected' if request.args.get('currency')==c.code }}>{{ c.code }}</option>{% endfor %}</select></div></form><br>
+<table><thead><tr><th>ارز</th><th>تاریخ</th><th class="num">نرخ</th><th></th></tr></thead><tbody>
+{% for r in rates %}<tr><td>{{ r.currency }}</td><td>{{ r.rate_date|jdate }}</td><td class="num">{{ r.rate|rate }}</td>
+<td><form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm danger" name="action" value="delete_rate" data-confirm="حذف نرخ؟">حذف</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="muted">نرخی ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

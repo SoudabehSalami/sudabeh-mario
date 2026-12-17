@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}اسناد حسابداری{% endblock %}
+{% block content %}
+<div class="top"><h1>اسناد حسابداری</h1><a class="btn" href="{{ url_for('voucher_new') }}">سند جدید</a></div>
+<div class="panel"><form class="filters" method="get">
+  {{ m.date_filters(false) }}
+  <div><label>وضعیت</label><select name="status"><option value="">همه</option><option value="draft" {{ 'selected' if request.args.get('status')=='draft' }}>پیش‌نویس</option><option value="posted" {{ 'selected' if request.args.get('status')=='posted' }}>قطعی</option></select></div>
+  <div><label>منبع</label><select name="source"><option value="">همه</option>{% for k, v in sources.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('source')==k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>شماره یا شرح</label><input name="q" value="{{ request.args.get('q','') }}"></div>
+  <button class="btn light">فیلتر</button></form></div>
+<div class="panel table-wrap"><table><thead><tr><th>شماره</th><th>تاریخ</th><th>شرح</th><th>منبع</th><th class="num">جمع سند (ریال)</th><th>وضعیت</th></tr></thead><tbody>
+{% for v in rows %}<tr><td><a href="{{ url_for('voucher_view', vid=v.id) }}">{{ v.number }}</a></td><td>{{ v.date|jdate }}</td><td>{{ v.description }}</td>
+<td>{{ sources.get(v.source, v.source) }}</td><td class="num">{{ v.total|amt }}</td><td>{{ m.status_badge(v.status) }}{% if v.reversed_by %} <span class="badge">برگشت خورده</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">سندی یافت نشد.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | حساب‌یار</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint %}
+<div class="layout">
+  <aside class="side no-print">
+    <div class="brand">حساب‌یار<small>{{ company }}</small></div>
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep=='dashboard' }}">داشبورد</a>
+    <h4>حسابداری</h4>
+    <a href="{{ url_for('vouchers_page') }}" class="{{ 'on' if ep.startswith('voucher') }}">اسناد حسابداری</a>
+    <a href="{{ url_for('voucher_new') }}">سند جدید</a>
+    <a href="{{ url_for('accounts_page') }}" class="{{ 'on' if ep=='accounts_page' }}">کدینگ حساب‌ها</a>
+    <a href="{{ url_for('tafsili_page') }}" class="{{ 'on' if ep=='tafsili_page' }}">حساب‌های تفصیلی</a>
+    <a href="{{ url_for('currencies_page') }}" class="{{ 'on' if ep=='currencies_page' }}">ارزها و نرخ تسعیر</a>
+    <h4>فروش و خرید</h4>
+    <a href="{{ url_for('invoices_page', kind='sale') }}">فاکتورهای فروش</a>
+    <a href="{{ url_for('invoice_new', kind='sale') }}">فاکتور فروش جدید</a>
+    <a href="{{ url_for('invoices_page', kind='purchase') }}">فاکتورهای خرید</a>
+    <a href="{{ url_for('pricing_page') }}" class="{{ 'on' if ep=='pricing_page' }}">قیمت‌گذاری</a>
+    <h4>انبار</h4>
+    <a href="{{ url_for('items_page') }}" class="{{ 'on' if ep=='items_page' }}">کالاها</a>
+    <a href="{{ url_for('stock_page') }}" class="{{ 'on' if ep in ('stock_page','kardex_page') }}">موجودی و کاردکس</a>
+    <a href="{{ url_for('stock_docs_page') }}" class="{{ 'on' if ep.startswith('stock_doc') }}">اسناد انبار</a>
+    <a href="{{ url_for('inventory_setup') }}" class="{{ 'on' if ep=='inventory_setup' }}">گروه کالا و انبارها</a>
+    <h4>اموال</h4>
+    <a href="{{ url_for('assets_page') }}" class="{{ 'on' if ep in ('assets_page','asset_form') }}">دفتر اموال</a>
+    <a href="{{ url_for('asset_categories') }}" class="{{ 'on' if ep=='asset_categories' }}">طبقات و کدینگ اموال</a>
+    <a href="{{ url_for('depreciation_page') }}" class="{{ 'on' if ep=='depreciation_page' }}">استهلاک</a>
+    <h4>گزارش‌ها</h4>
+    <a href="{{ url_for('report_ledger') }}" class="{{ 'on' if ep=='report_ledger' }}">گردش حساب (ریالی/ارزی)</a>
+    <a href="{{ url_for('report_trial') }}" class="{{ 'on' if ep=='report_trial' }}">تراز آزمایشی</a>
+    <a href="{{ url_for('report_tafsili') }}" class="{{ 'on' if ep=='report_tafsili' }}">مانده تفصیلی‌ها</a>
+    <a href="{{ url_for('report_fx') }}" class="{{ 'on' if ep=='report_fx' }}">مانده‌های ارزی و تسعیر</a>
+    <a href="{{ url_for('report_profit') }}" class="{{ 'on' if ep=='report_profit' }}">سود ناخالص فروش</a>
+    <a href="{{ url_for('report_statements') }}" class="{{ 'on' if ep=='report_statements' }}">سود و زیان و ترازنامه</a>
+    <h4>اکسل و بانک</h4>
+    <a href="{{ url_for('excel_page') }}" class="{{ 'on' if ep=='excel_page' }}">ورود از اکسل</a>
+    <a href="{{ url_for('bank_page') }}" class="{{ 'on' if ep=='bank_page' }}">تطبیق گردش بانک</a>
+    <h4>سیستم</h4>
+    <a href="{{ url_for('settings_page') }}" class="{{ 'on' if ep=='settings_page' }}">تنظیمات و کاربران</a>
+    <a href="{{ url_for('audit_page') }}" class="{{ 'on' if ep=='audit_page' }}">گزارش رویدادها</a>
+    <form method="post" action="{{ url_for('logout') }}" style="padding:10px 18px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <button class="btn light sm">خروج ({{ user.username if user }})</button>
+    </form>
+  </aside>
+  <main>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

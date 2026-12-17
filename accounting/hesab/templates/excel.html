@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% import "_m.html" as m with context %}
+{% block title %}ورود از اکسل{% endblock %}
+{% block content %}
+<div class="top"><h1>اتصال به اکسل</h1></div>
+<div class="panel"><h2>قالب‌های نمونه</h2><div class="actions">
+{% for k, v in {'bank':'گردش بانک','sales':'فاکتور فروش','purchases':'فاکتور خرید','items':'کالا','tafsili':'تفصیلی','accounts':'کدینگ حساب','rates':'نرخ ارز'}.items() %}
+<a class="btn light sm" href="{{ url_for('excel_template', kind=k) }}">قالب {{ v }}</a>{% endfor %}</div>
+<p class="muted">نام ستون‌ها مهم است نه ترتیب آن‌ها؛ عناوین رایج بانک‌ها (تاریخ، شرح، واریز/بستانکار، برداشت/بدهکار، شماره پیگیری) خودکار شناخته می‌شوند. تاریخ می‌تواند شمسی (1405/09/26) یا میلادی باشد. هر فایل «همه یا هیچ» ثبت می‌شود: اگر یک ردیف خطا داشته باشد، هیچ ردیفی ثبت نمی‌شود و شماره ردیف خطادار نمایش داده می‌شود.</p></div>
+<div class="grid g2">
+<form method="post" enctype="multipart/form-data" class="panel">{{ m.csrf() }}<input type="hidden" name="what" value="bank">
+<h2>۱) خواندن گردش بانک</h2>
+<div class="grid g2">
+<div><label>حساب معین بانک</label><select name="bank_account_id" required>{{ m.acc_options(accounts) }}</select></div>
+<div><label>تفصیلی بانک</label><select name="bank_tafsili_id">{{ m.taf_options(tafsilis) }}</select></div>
+<div><label>ارز حساب بانکی</label><select name="currency">{% for c in currencies %}<option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>{% endfor %}</select></div>
+<div><label>نرخ ارز (اختیاری؛ وگرنه نرخ روز هر تراکنش)</label><input name="fx_rate" class="num money"></div>
+<div style="grid-column: span 2"><label>فایل اکسل (.xlsx)</label><input type="file" name="file" accept=".xlsx" required></div>
+</div><div class="actions" style="margin-top:10px"><button class="btn">خواندن فایل</button><a class="btn light" href="{{ url_for('bank_page') }}">ردیف‌های باز بانک</a></div>
+<p class="muted">ردیف‌های تکراری (قبلاً خوانده‌شده) خودکار نادیده گرفته می‌شوند. حساب مقابل با «قواعد» (کلمه کلیدی در شرح) خودکار تعیین می‌شود.</p></form>
+<form method="post" enctype="multipart/form-data" class="panel">{{ m.csrf() }}
+<h2>۲) صدور خودکار فاکتور از اکسل</h2>
+<div class="grid g2"><div><label>نوع</label><select name="what"><option value="sales">فاکتور فروش</option><option value="purchases">فاکتور خرید</option></select></div>
+<label class="check"><input type="checkbox" name="post" value="1" checked> قطعی شود (کسر/افزایش موجودی و صدور سند)</label>
+<div style="grid-column: span 2"><label>فایل اکسل (.xlsx)</label><input type="file" name="file" accept=".xlsx" required></div></div>
+<div class="actions" style="margin-top:10px"><button class="btn">صدور فاکتورها</button></div>
+<p class="muted">ردیف‌های با شماره فاکتور یکسان، یک فاکتور می‌شوند. اگر «فی» خالی باشد، قیمت به‌صورت خودکار از قیمت فروش کالا یا «بهای تمام شده + درصد سود» تعیین می‌شود. برای فاکتور ارزی ستون «ارز» (USD/EUR/TRY) و در صورت نیاز «نرخ» را پر کنید.</p></form>
+<form method="post" enctype="multipart/form-data" class="panel">{{ m.csrf() }}
+<h2>۳) ورود اطلاعات پایه</h2>
+<div class="grid g2"><div><label>نوع اطلاعات</label><select name="what"><option value="accounts">کدینگ حساب‌ها</option><option value="tafsili">حساب‌های تفصیلی</option><option value="items">کالاها و قیمت فروش</option><option value="rates">نرخ ارز</option></select></div>
+<div><label>فایل اکسل (.xlsx)</label><input type="file" name="file" accept=".xlsx" required></div></div>
+<div class="actions" style="margin-top:10px"><button class="btn">ورود</button></div>
+<p class="muted">ردیف با کد موجود، به‌روزرسانی و ردیف با کد جدید، ایجاد می‌شود.</p></form>
+<div class="panel"><h2>۴) خروجی اکسل</h2><p>در همه گزارش‌ها (گردش حساب، تراز، موجودی، کاردکس، فاکتورها، قیمت‌گذاری، اموال و ...) دکمه «خروجی اکسل» وجود دارد.</p></div>
+</div>
+{% endblock %}
